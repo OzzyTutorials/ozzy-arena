@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Montserrat } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { AppShell } from "@/components/shell/AppShell";
+import { SITE_URL } from "@/lib/site";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -23,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ozzytutorials.com"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Ozzy Tutorials Arena — Interactive Linear Algebra & Data Science Labs",
     template: "%s | Ozzy Tutorials Arena",
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
     title: "Ozzy Tutorials Arena — Interactive Linear Algebra & Data Science Labs",
     description:
       "10 interactive dark-mode visual labs + 10 infinite seeded drills for Linear Algebra, Probability, Statistics, and Data Science. Zero-login & Canvas LMS embeddable.",
-    url: "https://ozzytutorials.com",
+    url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
@@ -64,7 +65,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: "Ozzy Tutorials Arena",
-  url: "https://ozzytutorials.com",
+  url: SITE_URL,
   applicationCategory: "EducationalApplication",
   operatingSystem: "Any",
   offers: {

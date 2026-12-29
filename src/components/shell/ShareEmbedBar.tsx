@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Code2, Link2, Maximize2, Minimize2, RotateCcw } from "lucide-react";
+import { SITE_URL } from "@/lib/site";
 
 interface ShareEmbedBarProps {
   /** Path + serialized query string representing current lab/drill state (without origin) */
@@ -23,7 +24,7 @@ export function ShareEmbedBar({
 
   const buildFullUrl = (withEmbed: boolean) => {
     const origin =
-      typeof window !== "undefined" ? window.location.origin : "https://ozzytutorials.com";
+      typeof window !== "undefined" ? window.location.origin : SITE_URL;
     const url = new URL(statePath, origin);
     if (withEmbed) {
       url.searchParams.set("embed", "1");

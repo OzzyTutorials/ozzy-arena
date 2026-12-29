@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
 import { YOUTUBE_CHANNEL_URL } from "@/lib/catalog";
+import { SITE_DISPLAY } from "@/lib/site";
 import { createRng, getUtcDateKey } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
 import { OZZY_COLORS } from "@/lib/theme";
@@ -228,7 +229,7 @@ function DailyChallengeInner() {
   };
 
   const totalScore = scores[0] + scores[1] + scores[2];
-  const shareText = `Ozzy Tutorials Daily Intuition #${puzzle.dayNumber} (${puzzle.dateKey})\n🟦 ${puzzle.r1.topic}: ${scores[0]}/100\n🟩 ${puzzle.r2.topic}: ${scores[1]}/100\n🟪 ${puzzle.r3.topic}: ${scores[2]}/100\nScore: ${totalScore}/300 🔥 | ozzytutorials.com/daily`;
+  const shareText = `Ozzy Tutorials Daily Intuition #${puzzle.dayNumber} (${puzzle.dateKey})\n🟦 ${puzzle.r1.topic}: ${scores[0]}/100\n🟩 ${puzzle.r2.topic}: ${scores[1]}/100\n🟪 ${puzzle.r3.topic}: ${scores[2]}/100\nScore: ${totalScore}/300 🔥 | ${SITE_DISPLAY}/daily`;
 
   const handleCopyShare = async () => {
     try {

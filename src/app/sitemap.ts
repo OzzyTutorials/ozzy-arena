@@ -1,19 +1,18 @@
 import type { MetadataRoute } from "next";
 import { ARENA_MODULES } from "@/lib/catalog";
-
-const BASE = "https://ozzytutorials.com";
+import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [
-    { url: BASE, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
-    { url: `${BASE}/daily`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
+    { url: SITE_URL, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
+    { url: `${SITE_URL}/daily`, lastModified: now, changeFrequency: "daily", priority: 0.95 },
   ];
 
   for (const mod of ARENA_MODULES) {
     if (mod.labPath) {
       entries.push({
-        url: `${BASE}${mod.labPath}`,
+        url: `${SITE_URL}${mod.labPath}`,
         lastModified: now,
         changeFrequency: "monthly",
         priority: 0.9,
@@ -21,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
     if (mod.drillPath) {
       entries.push({
-        url: `${BASE}${mod.drillPath}`,
+        url: `${SITE_URL}${mod.drillPath}`,
         lastModified: now,
         changeFrequency: "monthly",
         priority: 0.85,
