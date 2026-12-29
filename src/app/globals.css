@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #000000;
+  color: #ffffff;
+  min-height: 100%;
+}
+
+/* Signature @OzzyTutorials subtle #00D9FF geometric coordinate grid on pure #000000 */
+.ozzy-grid-bg {
+  background-color: #000000;
+  background-image:
+    linear-gradient(to right, rgba(0, 217, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 217, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(to right, rgba(0, 217, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 217, 255, 0.11) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 160px 160px, 160px 160px;
+  background-position: center top;
+}
+
+.ozzy-panel {
+  background: rgba(6, 9, 15, 0.9);
+  border: 1px solid rgba(0, 217, 255, 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.ozzy-panel-coral {
+  background: rgba(15, 6, 11, 0.9);
+  border: 1px solid rgba(255, 92, 138, 0.35);
+}
+
+.ozzy-panel-green {
+  background: rgba(5, 14, 10, 0.9);
+  border: 1px solid rgba(0, 255, 136, 0.32);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek dark range sliders */
+input[type="range"].ozzy-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #172030;
+  outline: none;
+}
+
+input[type="range"].ozzy-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #00d9ff;
+  border: 2px solid #000000;
+  box-shadow: 0 0 12px rgba(0, 217, 255, 0.65);
+  cursor: pointer;
+}
+
+input[type="range"].ozzy-slider-coral::-webkit-slider-thumb {
+  background: #ff5c8a;
+  box-shadow: 0 0 12px rgba(255, 92, 138, 0.65);
+}
+
+input[type="range"].ozzy-slider-green::-webkit-slider-thumb {
+  background: #00ff88;
+  box-shadow: 0 0 12px rgba(0, 255, 136, 0.65);
+}
+
+/* KaTeX color & readability tuning on pure black */
+.katex {
+  font-size: 1.04em;
+  color: #ffffff;
+}
+
+.katex-display {
+  margin: 0.45rem 0;
+}

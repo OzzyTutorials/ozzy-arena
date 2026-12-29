@@ -1,0 +1,289 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import {
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Clock,
+  Compass,
+  Flame,
+  Layers,
+  Play,
+  Sliders,
+  Target,
+} from "lucide-react";
+import { ARENA_MODULES, type TrackId } from "@/lib/catalog";
+import { useArenaProgress } from "@/lib/progressStore";
+
+type FilterTab = "all" | TrackId;
+
+export default function ArenaHomePage() {
+  const [filter, setFilter] = useState<FilterTab>("all");
+  const { progress, hydrated, summary } = useArenaProgress();
+
+  const filteredModules =
+    filter === "all"
+      ? ARENA_MODULES
+      : ARENA_MODULES.filter((m) => m.track === filter);
+
+  const tabs: { id: FilterTab; label: string }[] = [
+    { id: "all", label: "All Modules (10)" },
+    { id: "linear-algebra", label: "Linear Algebra" },
+    { id: "data-science", label: "Data Science" },
+    { id: "bridge", label: "LA ↔ DS Bridge (2)" },
+  ];
+
+  return (
+    <div className="space-y-8">
+      {/* Hero Section */}
+      <section className="ozzy-panel rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <div
+          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full blur-3xl opacity-20"
+          style={{ background: "radial-gradient(circle, #00D9FF 0%, transparent 70%)" }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full blur-3xl opacity-15"
+          style={{ background: "radial-gradient(circle, #00FF88 0%, transparent 70%)" }}
+        />
+
+        <div className="relative z-10 max-w-3xl space-y-4">
+          <div className="inline-flex flex-wrap items-center gap-2 text-xs font-mono">
+            <span className="rounded-full border border-ozzy-green/40 bg-ozzy-green/10 px-2.5 py-0.5 text-ozzy-green">
+              All 10 Modules Live · 10 Labs + 10 Seeded Drills
+            </span>
+            <span className="rounded-full border border-ozzy-cyan/30 bg-ozzy-cyan/10 px-2.5 py-0.5 text-ozzy-cyan">
+              Zero-Login · Canvas LMS Embeddable
+            </span>
+          </div>
+
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
+            Visual Quantitative,{" "}
+            <span className="text-ozzy-cyan">Linear Algebra</span> &amp;{" "}
+            <span className="text-ozzy-green">Data Science</span> Arena
+          </h1>
+
+          <p className="text-sm sm:text-base text-ozzy-dim/90 leading-relaxed">
+            <em>&ldquo;Mathematics wasn&apos;t meant to be memorized—it was meant to be seen.&rdquo;</em>{" "}
+            Drag basis vectors, watch rank collapse in real time, expose base-rate fallacies across
+            1,000 simulated people, and test your intuition on infinite parameterized drills built
+            for both university classrooms and quant/data-science interviews.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              href="/daily"
+              className="inline-flex items-center gap-2 rounded-xl bg-ozzy-cyan px-4 py-2.5 text-sm font-semibold text-black shadow-glow-cyan hover:bg-white transition-colors"
+            >
+              <Flame className="w-4 h-4" />
+              Play Today&apos;s Daily Challenge
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            <Link
+              href="/lab/matrix-transformations"
+              className="inline-flex items-center gap-2 rounded-xl border border-ozzy-cyan/40 bg-ozzy-cyan/10 px-4 py-2.5 text-sm font-medium text-ozzy-cyan hover:bg-ozzy-cyan/20 transition-colors"
+            >
+              <Sliders className="w-4 h-4" />
+              Launch LA-1 Lab
+            </Link>
+
+            <Link
+              href="/lab/bayes-base-rate"
+              className="inline-flex items-center gap-2 rounded-xl border border-ozzy-green/40 bg-ozzy-green/10 px-4 py-2.5 text-sm font-medium text-ozzy-green hover:bg-ozzy-green/20 transition-colors"
+            >
+              <Compass className="w-4 h-4" />
+              Launch DS-2 Bayes Lab
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Local Progress & Classroom Utility Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="ozzy-panel rounded-xl p-4 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-lg bg-ozzy-coral/15 border border-ozzy-coral/35 flex items-center justify-center text-ozzy-coral">
+            <Flame className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-ozzy-dim/70">
+              Daily Streak
+            </div>
+            <div className="font-mono text-xl font-bold text-white tabular-nums">
+              {hydrated ? `${summary.dailyStreak}d` : "—"}
+            </div>
+          </div>
+        </div>
+
+        <div className="ozzy-panel rounded-xl p-4 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-lg bg-ozzy-cyan/15 border border-ozzy-cyan/35 flex items-center justify-center text-ozzy-cyan">
+            <Target className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-ozzy-dim/70">
+              Drills Solved
+            </div>
+            <div className="font-mono text-xl font-bold text-white tabular-nums">
+              {hydrated ? `${summary.totalCorrect}/${summary.totalAttempts}` : "—"}
+            </div>
+          </div>
+        </div>
+
+        <div className="ozzy-panel rounded-xl p-4 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-lg bg-ozzy-green/15 border border-ozzy-green/35 flex items-center justify-center text-ozzy-green">
+            <Award className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-ozzy-dim/70">
+              Overall Accuracy
+            </div>
+            <div className="font-mono text-xl font-bold text-white tabular-nums">
+              {hydrated && summary.totalAttempts > 0 ? `${summary.accuracy}%` : "Ready"}
+            </div>
+          </div>
+        </div>
+
+        <div className="ozzy-panel rounded-xl p-4 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center text-white">
+            <Layers className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-ozzy-dim/70">
+              Classroom Mode
+            </div>
+            <div className="text-xs font-medium text-ozzy-cyan mt-0.5">
+              URL Presets &amp; ?embed=1
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Filter Tabs + Module Catalog */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="font-display text-lg sm:text-xl font-semibold text-white">
+            Interactive Labs &amp; Parameterized Drill Arenas
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  filter === tab.id
+                    ? "bg-ozzy-cyan text-black font-semibold"
+                    : "border border-white/15 bg-white/5 text-ozzy-dim hover:text-white"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredModules.map((mod) => {
+            const isLive = mod.status === "live";
+            const drillRec = mod.drillSlug ? progress.drills[mod.drillSlug] : undefined;
+            const trackBadgeColor =
+              mod.track === "linear-algebra"
+                ? "border-ozzy-cyan/35 bg-ozzy-cyan/10 text-ozzy-cyan"
+                : mod.track === "data-science"
+                ? "border-ozzy-green/35 bg-ozzy-green/10 text-ozzy-green"
+                : "border-ozzy-coral/35 bg-ozzy-coral/10 text-ozzy-coral";
+
+            return (
+              <div
+                key={mod.id}
+                className={`ozzy-panel rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all ${
+                  isLive
+                    ? "hover:border-ozzy-cyan/45 hover:shadow-glow-cyan"
+                    : "opacity-65 border-white/10"
+                }`}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-mono font-semibold ${trackBadgeColor}`}
+                      >
+                        {mod.id} · {mod.trackLabel}
+                      </span>
+                      {hydrated && drillRec?.mastered && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-ozzy-green/40 bg-ozzy-green/15 px-2 py-0.5 text-[11px] text-ozzy-green font-medium">
+                          <CheckCircle2 className="w-3 h-3" /> Mastered
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-mono ${
+                        isLive ? "text-ozzy-green" : "text-ozzy-dim/60"
+                      }`}
+                    >
+                      {!isLive && <Clock className="w-3 h-3" />}
+                      {mod.phaseLabel}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display text-lg font-semibold text-white">
+                      {mod.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-ozzy-dim/85 mt-1 leading-relaxed">
+                      {mod.subtitle}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {mod.skills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-[11px] text-ozzy-dim"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                  {isLive && mod.labPath && mod.drillPath ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={mod.labPath}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-ozzy-cyan/15 border border-ozzy-cyan/45 px-3 py-1.5 text-xs font-semibold text-ozzy-cyan hover:bg-ozzy-cyan hover:text-black transition-colors"
+                        >
+                          <Sliders className="w-3.5 h-3.5" />
+                          Open Visual Lab
+                        </Link>
+                        <Link
+                          href={mod.drillPath}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-ozzy-green/15 border border-ozzy-green/45 px-3 py-1.5 text-xs font-semibold text-ozzy-green hover:bg-ozzy-green hover:text-black transition-colors"
+                        >
+                          <Play className="w-3.5 h-3.5" />
+                          Start Drill
+                        </Link>
+                      </div>
+                      {hydrated && drillRec && drillRec.attempts > 0 && (
+                        <span className="font-mono text-[11px] text-ozzy-dim tabular-nums">
+                          {drillRec.correct}/{drillRec.attempts} correct
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-xs text-ozzy-dim/60 italic">
+                      Scheduled for Phase 2 (Week 2 rollout)
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
