@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  ExternalLink,
   Flame,
   Layers,
   Play,
@@ -51,10 +52,10 @@ export default function ArenaHomePage() {
         <div className="relative z-10 max-w-3xl space-y-4">
           <div className="inline-flex flex-wrap items-center gap-2 text-xs font-mono">
             <span className="rounded-full border border-ozzy-green/40 bg-ozzy-green/10 px-2.5 py-0.5 text-ozzy-green">
-              All 10 Modules Live · 10 Labs + 10 Seeded Drills
+              Interactive labs · Seeded practice
             </span>
             <span className="rounded-full border border-ozzy-cyan/30 bg-ozzy-cyan/10 px-2.5 py-0.5 text-ozzy-cyan">
-              Zero-Login · Canvas LMS Embeddable
+              No login required
             </span>
           </div>
 
@@ -67,11 +68,17 @@ export default function ArenaHomePage() {
           <p className="text-sm sm:text-base text-ozzy-dim/90 leading-relaxed">
             <em>&ldquo;Mathematics wasn&apos;t meant to be memorized—it was meant to be seen.&rdquo;</em>{" "}
             Drag basis vectors, watch rank collapse in real time, expose base-rate fallacies across
-            1,000 simulated people, and test your intuition on infinite parameterized drills built
-            for both university classrooms and quant/data-science interviews.
+            1,000 simulated people, and test your intuition on five-question parameterized drills built
+            for independent study and interview preparation.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link href="/linear-algebra" className="inline-flex items-center gap-2 rounded-xl bg-ozzy-green px-4 py-2.5 font-semibold text-black">
+              Explore Linear Algebra <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link href="/linear-algebra/learn" className="inline-flex items-center gap-2 rounded-xl border border-ozzy-cyan px-4 py-2.5 font-semibold text-ozzy-cyan">
+              Linear algebra study guides <ArrowRight size={16}/>
+            </Link>
             <Link
               href="/daily"
               className="inline-flex items-center gap-2 rounded-xl bg-ozzy-cyan px-4 py-2.5 text-sm font-semibold text-black shadow-glow-cyan hover:bg-white transition-colors"
@@ -122,7 +129,7 @@ export default function ArenaHomePage() {
           </div>
           <div>
             <div className="text-[11px] uppercase tracking-wider text-ozzy-dim/70">
-              Drills Solved
+              Practice answers correct
             </div>
             <div className="font-mono text-xl font-bold text-white tabular-nums">
               {hydrated ? `${summary.totalCorrect}/${summary.totalAttempts}` : "—"}
@@ -150,10 +157,10 @@ export default function ArenaHomePage() {
           </div>
           <div>
             <div className="text-[11px] uppercase tracking-wider text-ozzy-dim/70">
-              Classroom Mode
+              Explore together
             </div>
             <div className="text-xs font-medium text-ozzy-cyan mt-0.5">
-              URL Presets &amp; ?embed=1
+              Share links and stage mode
             </div>
           </div>
         </div>
@@ -211,9 +218,9 @@ export default function ArenaHomePage() {
                       >
                         {mod.id} · {mod.trackLabel}
                       </span>
-                      {hydrated && drillRec?.mastered && (
+                    {hydrated && drillRec && drillRec.attempts > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-md border border-ozzy-green/40 bg-ozzy-green/15 px-2 py-0.5 text-[11px] text-ozzy-green font-medium">
-                          <CheckCircle2 className="w-3 h-3" /> Mastered
+                        <CheckCircle2 className="w-3 h-3" /> Practiced
                         </span>
                       )}
                     </div>
@@ -223,7 +230,7 @@ export default function ArenaHomePage() {
                       }`}
                     >
                       {!isLive && <Clock className="w-3 h-3" />}
-                      {mod.phaseLabel}
+                      {mod.id === "LA-1" || mod.id === "LA-2" ? "Core lab" : "Extra practice · under review"}
                     </span>
                   </div>
 
@@ -246,6 +253,18 @@ export default function ArenaHomePage() {
                       </span>
                     ))}
                   </div>
+                  {mod.videoTieIn && (
+                    <div>
+                      <a
+                        href={mod.youtubeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-ozzy-coral/35 bg-ozzy-coral/10 px-2.5 py-1 text-[11px] font-medium text-ozzy-coral hover:bg-ozzy-coral/20 transition-colors"
+                      >
+                        {mod.videoTieIn} <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
@@ -275,7 +294,7 @@ export default function ArenaHomePage() {
                     </>
                   ) : (
                     <span className="text-xs text-ozzy-dim/60 italic">
-                      Scheduled for Phase 2 (Week 2 rollout)
+                      In development
                     </span>
                   )}
                 </div>

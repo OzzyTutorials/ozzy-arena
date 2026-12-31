@@ -1,0 +1,258 @@
+[
+  {
+    "slug": "sensor-noise",
+    "topic": "Noisy sensor projection",
+    "title": "What is the closest consistent sensor reading?",
+    "prior": "Orthogonal projection and left null space",
+    "definition": "When redundant sensors disagree, projecting the reading vector b orthogonally onto Col(A) yields the closest consistent reading. The residual lies in the left null space.",
+    "example": "Sensors measure x, y, and x + y with A = [[1, 0], [0, 1], [1, 1]] and b = (3, 5, 9).",
+    "steps": [
+      "Solve A^T A x = A^T b to obtain x = (10/3, 16/3).",
+      "Compute the projected reading Ax = (10/3, 16/3, 26/3).",
+      "The residual is (-1/3, -1/3, 1/3), orthogonal to both columns of A."
+    ],
+    "application": "Redundant telemetry networks distribute small inconsistencies across linked measurements when no sensor is known to be faulty.",
+    "question": "With A = [[1, 0], [0, 1], [1, 1]] and b = (3, 5, 9), what is the residual b - proj(b)?",
+    "correct": 1,
+    "options": [
+      [
+        "(0, 0, 1)",
+        "That residual is not orthogonal to the third row of A."
+      ],
+      [
+        "(-1/3, -1/3, 1/3)",
+        "Checking A^T r gives (-1/3 + 1/3, -1/3 + 1/3) = (0, 0)."
+      ],
+      [
+        "(1/3, 1/3, -1/3)",
+        "The sign is reversed: the reported sum 9 exceeds the fitted sum 26/3."
+      ]
+    ],
+    "transfer": "Does orthogonal projection identify which single sensor suffered a fault?",
+    "solution": "No. Projection minimizes total squared discrepancy evenly; identifying a single faulty sensor requires extra prior knowledge or robust losses."
+  },
+  {
+    "slug": "qr-fitting",
+    "topic": "QR numerical fitting",
+    "title": "Why avoid forming A^T A in least squares?",
+    "prior": "Gram-Schmidt and Householder QR",
+    "definition": "Factoring a full-column-rank matrix as A = QR turns the least-squares problem into the triangular system R x = Q^T b without squaring the condition number.",
+    "example": "Consider the Lauchli matrix with top row (1, 1, 1) and diagonal perturbations eps = 1e-8 below.",
+    "steps": [
+      "In double precision, 1 + eps^2 rounds to 1, collapsing A^T A to a rank-1 matrix.",
+      "Classical Gram-Schmidt also loses orthogonality from cancellation.",
+      "Householder QR preserves orthogonality near machine epsilon and recovers x accurately."
+    ],
+    "application": "Scientific solvers use Householder QR as the default engine for full-rank linear regression.",
+    "question": "If cond(A) = 10^6, approximately what is cond(A^T A)?",
+    "correct": 2,
+    "options": [
+      [
+        "10^3",
+        "Taking the square root goes in the wrong direction."
+      ],
+      [
+        "10^6",
+        "Squaring the singular values squares their ratio."
+      ],
+      [
+        "10^12",
+        "Forming A^T A squares the condition number, losing roughly twice as many digits."
+      ]
+    ],
+    "transfer": "Does Modified Gram-Schmidt eliminate all orthogonality loss on every matrix?",
+    "solution": "No. On ill-conditioned Hilbert matrices, MGS still loses orthogonality proportionally to cond(A) * eps_mach. Householder QR or re-orthogonalization is needed."
+  },
+  {
+    "slug": "polynomial-fit",
+    "topic": "Polynomial regression",
+    "title": "When are regression coefficients unique?",
+    "prior": "Least squares and column rank",
+    "definition": "Fitting a degree-d polynomial uses a Vandermonde design matrix with columns 1, x, ..., x^d. Fitted predictions are always unique; coefficients are unique iff the matrix has full column rank.",
+    "example": "Fit a constant, line, or quadratic to measurements at distinct or repeated x coordinates.",
+    "steps": [
+      "With at least d + 1 distinct x values, the Vandermonde columns are independent.",
+      "If all observations share one x value, the matrix has rank 1.",
+      "Weighted least squares scales each row by sqrt(w_i) to favor reliable sensors."
+    ],
+    "application": "Curve fitting models smooth physical trends while exposing collinear predictors and overfitting.",
+    "question": "All responses are identical: y = (3, 3, 3). What is R^2 for a line with intercept?",
+    "correct": 0,
+    "options": [
+      [
+        "Undefined (0/0)",
+        "Both SSE and SST are zero, so 1 - SSE/SST divides zero by zero."
+      ],
+      [
+        "1.0",
+        "Zero error gives SSE = 0, but SST also vanishes so the ratio is indeterminate."
+      ],
+      [
+        "0.0",
+        "The line matches every point exactly rather than failing to explain variance."
+      ]
+    ],
+    "transfer": "When fitting a quadratic to only two distinct x locations, what stays unique?",
+    "solution": "The vector of fitted values at those two locations stays unique, while infinitely many parabolas achieve the exact same predictions."
+  },
+  {
+    "slug": "graphics-eigen",
+    "topic": "Invariant directions",
+    "title": "Which directions survive a linear map unchanged?",
+    "prior": "Eigenvalues and eigenvectors",
+    "definition": "A nonzero vector v with Av = lambda v defines an invariant line. Scaling, reflection, collapse, and pure rotation each reveal a distinct eigenvalue pattern.",
+    "example": "Compare stretch [[2, 1], [1, 2]], reflection [[0, 1], [1, 0]], and rotation [[0, -1], [1, 0]].",
+    "steps": [
+      "Stretch scales (1, 1) by 3 and (1, -1) by 1.",
+      "Reflection reverses (1, -1) because lambda = -1.",
+      "The 90-degree rotation has lambda = +/- i and no real eigenvectors."
+    ],
+    "application": "Computer graphics and physics identify principal axes of stress, inertia, and deformation via invariant directions.",
+    "question": "Does a repeated eigenvalue automatically imply that a matrix is defective?",
+    "correct": 1,
+    "options": [
+      [
+        "Yes, always",
+        "Consider the scalar matrix 2I: lambda = 2 repeats, yet every nonzero vector is an eigenvector."
+      ],
+      [
+        "No, check GM versus AM",
+        "Diagonalizability requires geometric multiplicity to equal algebraic multiplicity."
+      ],
+      [
+        "Only for 2x2 matrices",
+        "The GM = AM criterion holds in every finite dimension."
+      ]
+    ],
+    "transfer": "Why is the zero vector excluded from being an eigenvector?",
+    "solution": "Because A*0 = lambda*0 holds for every scalar lambda simultaneously, so the zero vector would carry no unique eigenvalue or invariant line."
+  },
+  {
+    "slug": "markov-spectral",
+    "topic": "Markov spectral behavior",
+    "title": "When does a Markov chain settle down?",
+    "prior": "Transition matrices and eigenvalues",
+    "definition": "A column-stochastic matrix always has lambda = 1 as an eigenvalue corresponding to stationary distributions. Other eigenvalues govern convergence speed or persistent oscillation.",
+    "example": "Compare P = [[0.8, 0.3], [0.2, 0.7]] against the swap chain [[0, 1], [1, 0]].",
+    "steps": [
+      "For P, eigenvalues are 1 and 0.5, so deviations decay by half each step.",
+      "For the swap chain, eigenvalues are 1 and -1.",
+      "Even though (1/2, 1/2) is unique and stationary, starting at (1, 0) alternates forever."
+    ],
+    "application": "Web ranking and queueing simulations rely on spectral gaps between 1 and the second-largest eigenvalue magnitude.",
+    "question": "For a 2-state chain with eigenvalues 1 and -1, what happens starting from (1, 0)?",
+    "correct": 2,
+    "options": [
+      [
+        "Converges smoothly to (1/2, 1/2)",
+        "Only eigenvalues with |lambda| < 1 decay."
+      ],
+      [
+        "Explodes to infinity",
+        "Column-stochastic matrices preserve probability sums equal to 1."
+      ],
+      [
+        "Alternates forever between (1, 0) and (0, 1)",
+        "The component along the lambda = -1 eigenvector flips sign at every step."
+      ]
+    ],
+    "transfer": "Does a smaller second eigenvalue magnitude accelerate convergence?",
+    "solution": "Yes. In diagonalizable chains, the transient error along eigenmode lambda_2 shrinks like |lambda_2|^k."
+  },
+  {
+    "slug": "quadratic-axes",
+    "topic": "Quadratic optimization",
+    "title": "How do eigenvalues classify a bowl or saddle?",
+    "prior": "Symmetric matrices and spectral theorem",
+    "definition": "Every real symmetric matrix orthogonally diagonalizes as A = Q Lambda Q^T. Its eigenvalues determine whether q(x) = x^T A x is a bowl, valley, cap, ridge, or saddle.",
+    "example": "Analyze S = [[3, 1], [1, 2]] and compare with the indefinite matrix [[1, 2], [2, 1]].",
+    "steps": [
+      "For S, eigenvalues are (5 +/- sqrt(5))/2 > 0, so S is positive definite.",
+      "For [[1, 2], [2, 1]], eigenvalues are 3 and -1, forming a saddle.",
+      "For an unsymmetric matrix M, x^T M x equals x^T S x where S = (M + M^T)/2."
+    ],
+    "application": "Second-order optimization tests Hessians for positive definiteness to certify strict local minima.",
+    "question": "Standard Cholesky factorization A = L L^T is guaranteed for which class of real matrices?",
+    "correct": 0,
+    "options": [
+      [
+        "Symmetric positive definite",
+        "Both symmetry (A^T = A) and strictly positive eigenvalues are required."
+      ],
+      [
+        "Any positive semidefinite matrix",
+        "Zero eigenvalues cause zero pivots and prevent strict positive diagonal entries."
+      ],
+      [
+        "Any matrix with positive eigenvalues",
+        "Non-symmetric matrices fail the symmetric factorization A = L L^T."
+      ]
+    ],
+    "transfer": "What are the extreme values of the Rayleigh quotient x^T S x / x^T x over nonzero x?",
+    "solution": "The minimum equals the smallest eigenvalue and the maximum equals the largest eigenvalue of S."
+  },
+  {
+    "slug": "svd-compression",
+    "topic": "SVD image compression",
+    "title": "When does low-rank SVD actually save storage?",
+    "prior": "SVD and Eckart-Young-Mirsky theorem",
+    "definition": "Truncating A = U Sigma V^T to k terms gives the optimal rank-k approximation in both spectral and Frobenius norms. Storage uses k(m + n + 1) numbers versus mn raw entries.",
+    "example": "Approximate a 16 x 16 synthetic geometric frame using k = 1, 2, 4, or 10 terms.",
+    "steps": [
+      "Rank k retains the fraction of squared Frobenius energy carried by the first k singular values.",
+      "The Frobenius error equals sqrt(sum_{i>k} sigma_i^2).",
+      "For m = n = 16, k = 10 requires 330 numbers, which is larger than the 256 raw pixels."
+    ],
+    "application": "Scientific compression, recommender systems, and denoising exploit rapid singular-value decay.",
+    "question": "A 20 x 20 matrix is stored with a rank-4 SVD. How many numbers are stored?",
+    "correct": 1,
+    "options": [
+      [
+        "80",
+        "That counts only four columns of length 20, missing the second factor and singular values."
+      ],
+      [
+        "164",
+        "4 * (20 + 20 + 1) = 164 numbers, saving over half of the 400 raw entries."
+      ],
+      [
+        "400",
+        "400 is the uncompressed matrix size."
+      ]
+    ],
+    "transfer": "When is the best rank-k approximation guaranteed to be unique?",
+    "solution": "It is unique whenever sigma_k is strictly greater than sigma_{k+1}."
+  },
+  {
+    "slug": "pca-reduction",
+    "topic": "PCA data reduction",
+    "title": "Why can measurement units hijack principal components?",
+    "prior": "Centering, scaling, and SVD",
+    "definition": "PCA finds orthogonal directions maximizing variance in centered data. Right singular vectors of X_c match eigenvectors of C = (1/d) X_c^T X_c, with eigenvalues sigma_i^2 / d.",
+    "example": "Compare temperature (spread 5 C) with barometric pressure (spread 600 Pa) before and after standardization.",
+    "steps": [
+      "Uncentered PCA captures the mean offset instead of data spread.",
+      "Centered PCA without scaling assigns almost all variance to pressure.",
+      "Standardizing each non-constant feature to unit variance analyzes correlations equally."
+    ],
+    "application": "Dimensionality reduction summarizes correlated features while warning that variance does not imply causality.",
+    "question": "Which statement holds for a centered matrix X_c with n > 1 observations?",
+    "correct": 2,
+    "options": [
+      [
+        "Covariance eigenvalues equal sigma_i",
+        "Singular values must be squared and divided by d."
+      ],
+      [
+        "Explained variance ratios depend on using n vs n - 1",
+        "The common divisor d cancels in sigma_i^2 / sum(sigma_j^2)."
+      ],
+      [
+        "Using n or n - 1 gives identical explained variance ratios",
+        "Scaling every eigenvalue by the same positive factor leaves ratios unchanged."
+      ]
+    ],
+    "transfer": "What happens if all observations are identical?",
+    "solution": "Total variance is zero, so explained variance ratios are undefined (0/0) and no unique principal direction exists."
+  }
+]

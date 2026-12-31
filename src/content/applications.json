@@ -1,0 +1,258 @@
+[
+  {
+    "slug": "graphics",
+    "topic": "Orientation in graphics",
+    "title": "When does a triangle flip?",
+    "prior": "Determinants and signed area",
+    "definition": "Multiply a triangle's signed area by the determinant of the linear map. Ordinary area uses the absolute value.",
+    "example": "Apply A = [[1, 1], [0, -2]] to the triangle with vertices (0, 0), (2, 0) and (0, 1).",
+    "steps": [
+      "Its signed area starts at 1. The two edge vectors become (2, 0) and (1, -2).",
+      "Their determinant is -4. Divide by 2 to get signed area -2.",
+      "The triangle now winds clockwise and its ordinary area is 2."
+    ],
+    "application": "A renderer can use vertex order to distinguish the front and back of a face.",
+    "question": "A triangle has area 3. A map has determinant -2. What happens?",
+    "correct": 1,
+    "options": [
+      [
+        "Area -6",
+        "The sign records orientation. Ordinary area cannot be negative."
+      ],
+      [
+        "Area 6 and reversed winding",
+        "Multiply the area by 2 and reverse the order because the determinant is negative."
+      ],
+      [
+        "Area 6 and unchanged winding",
+        "The magnitude accounts for scale. The sign still matters."
+      ]
+    ],
+    "transfer": "Can a shear change every nonzero edge length while preserving area? Give a triangle or prove it impossible.",
+    "solution": "Yes. Under (x, y) to (x + y, y), the edges (0, 1), (1, 2), (1, 1) all change length. They join (0, 0), (0, 1), (1, 2). The determinant is 1."
+  },
+  {
+    "slug": "compression",
+    "topic": "Lossless compression",
+    "title": "Which samples need only two numbers?",
+    "prior": "Basis and coordinates",
+    "definition": "For signals of the form (p, q, p + q), store just (p, q). The decoder is a linear map into a plane in three dimensions.",
+    "example": "Encode (4, -1, 3) using the columns (1, 0, 1) and (0, 1, 1).",
+    "steps": [
+      "The first two coordinates force coefficients 4 and -1.",
+      "The decoder returns (4, -1, 4 - 1). Its third entry matches the sample.",
+      "The two columns are independent. Each sample on the plane has one exact code."
+    ],
+    "application": "A shared decoder reduces storage only when its cost and the signal model justify it.",
+    "question": "Which sample can be decoded exactly by (p, q) to (p, q, p + q)?",
+    "correct": 2,
+    "options": [
+      [
+        "(3, 2, 1)",
+        "The third entry is the difference here. The decoder adds."
+      ],
+      [
+        "(3, 2, 0)",
+        "Keeping two entries cannot force an arbitrary third entry."
+      ],
+      [
+        "(3, 2, 5)",
+        "The first two entries sum to 5, so the code (3, 2) works."
+      ]
+    ],
+    "transfer": "Can any linear two-number code recover every real triple?",
+    "solution": "No. A linear encoder from three dimensions to two has a nonzero kernel. Zero and any nonzero kernel vector would have the same code."
+  },
+  {
+    "slug": "flow",
+    "topic": "Circulation in a network",
+    "title": "Which flows preserve every balance?",
+    "prior": "Null space and conservation",
+    "definition": "Use inflow minus outflow at each node. A circulation has zero balance, so it can change edge flows without changing node totals.",
+    "example": "Edges run A to B, B to C and C to A in that order. Start with flows (3, 2, 1).",
+    "steps": [
+      "Balances at A, B and C are (1 - 3, 3 - 2, 2 - 1) = (-2, 1, 1).",
+      "Add t to every edge. Every increase in inflow cancels the same increase in outflow.",
+      "All flows remain nonnegative exactly when t is at least -1. No capacities are imposed."
+    ],
+    "application": "Node totals cannot determine how much traffic travels around a loop.",
+    "question": "Which change preserves all balances on a directed three-edge cycle?",
+    "correct": 0,
+    "options": [
+      [
+        "(2, 2, 2)",
+        "Each node gains two units of inflow and two of outflow."
+      ],
+      [
+        "(2, -2, 0)",
+        "The total change is zero, but individual node balances change."
+      ],
+      [
+        "(0, 2, 0)",
+        "The middle edge alone changes balances at both ends."
+      ]
+    ],
+    "transfer": "Prove that these are all possible balance-preserving changes.",
+    "solution": "Write the change as (a, b, c). Zero balances give c = a, a = b and b = c. Thus every change is a multiple of (1, 1, 1)."
+  },
+  {
+    "slug": "sensors",
+    "topic": "Sensor reconstruction",
+    "title": "Can all three readings be true?",
+    "prior": "Rank and consistency",
+    "definition": "Two sensors read x and y. A third reads their sum. An exact reading b requires b3 = b1 + b2.",
+    "example": "The readings are (3, 5, 9). Test them using A = [[1, 0], [0, 1], [1, 1]].",
+    "steps": [
+      "The first two readings force (x, y) = (3, 5).",
+      "The predicted sum is 8. The reported sum differs by 1.",
+      "The vector (-1, -1, 1) annihilates both columns but has dot product 1 with the readings. The system is inconsistent."
+    ],
+    "application": "A failed check alone does not identify the faulty sensor.",
+    "question": "Two independent sensors read x and y, and a third reads x + y. Which readings are consistent?",
+    "correct": 1,
+    "options": [
+      [
+        "(1, 4, 3)",
+        "The expected sum is 5, leaving a discrepancy of -2."
+      ],
+      [
+        "(1, 4, 5)",
+        "Both independent readings determine the unknowns and the sum agrees."
+      ],
+      [
+        "(1, 4, 6)",
+        "The sum exceeds the only possible value by 1."
+      ]
+    ],
+    "transfer": "If one sensor is faulty, can you locate it from (3, 5, 9) alone?",
+    "solution": "No. Correcting either 3 to 4, 5 to 6, or 9 to 8 restores consistency. More information is needed."
+  },
+  {
+    "slug": "recommendations",
+    "topic": "Recommendation scores",
+    "title": "What does a rank-one model imply?",
+    "prior": "Rank and outer products",
+    "definition": "A one-factor score matrix has entries u(i) times v(j). If both factors are nonzero, all columns lie on one line.",
+    "example": "Two users have strengths (2, 3). Two items have weights (1, 2). Predict the second user's score on item two.",
+    "steps": [
+      "The outer product is [[2, 4], [3, 6]].",
+      "The second column is twice the first, so its rank is 1.",
+      "Changing just the last score to 7 makes the determinant 2. An exact one-factor model then fails."
+    ],
+    "application": "A missing score inferred under a model is a prediction, not an observation.",
+    "question": "Assume [[2, 4], [5, b]] has rank one. What is b?",
+    "correct": 2,
+    "options": [
+      [
+        "7",
+        "Adding the same difference to both rows does not preserve proportionality."
+      ],
+      [
+        "5",
+        "Equal scores in the second row conflict with the first row's ratio."
+      ],
+      [
+        "10",
+        "The determinant 2b - 20 must vanish. The first column is nonzero."
+      ]
+    ],
+    "transfer": "Are the factors of a nonzero rank-one score matrix unique?",
+    "solution": "No. Multiply all user strengths by any nonzero scalar and divide every item weight by that scalar. Each score stays fixed."
+  },
+  {
+    "slug": "redundancy",
+    "topic": "Redundant features",
+    "title": "Which weights give identical predictions?",
+    "prior": "Dependence and identifiability",
+    "definition": "If a feature matrix has a nonzero kernel, several weight vectors can make exactly the same predictions on that data.",
+    "example": "Each data row is (active, idle, total), with total = active + idle. Test weights (2, 3, 0) and (1, 2, 1).",
+    "steps": [
+      "The difference of the weights is (1, 1, -1).",
+      "Each row has dot product zero with that difference.",
+      "The predictions agree on every row that follows the rule. On (4, 1, 5) both predictions equal 11."
+    ],
+    "application": "Adding a derived feature can make model coefficients ambiguous.",
+    "question": "For a row (a, b, a + b), which weight change always preserves its prediction?",
+    "correct": 0,
+    "options": [
+      [
+        "(1, 1, -1)",
+        "Its dot product with the row is a + b - (a + b) = 0."
+      ],
+      [
+        "(1, -1, 0)",
+        "This works only when the first two entries agree."
+      ],
+      [
+        "(1, 1, 1)",
+        "This adds twice the total to the prediction."
+      ]
+    ],
+    "transfer": "Does agreement on the training rows imply agreement on every future row?",
+    "solution": "Only under appropriate constraints. On (4, 1, 6), the two example models predict 11 and 12. This row violates the feature rule."
+  },
+  {
+    "slug": "ranking",
+    "topic": "Search ranking",
+    "title": "How does attention move between pages?",
+    "prior": "Column-stochastic matrices",
+    "definition": "Let a column vector give the probability on each page. Entry P(i, j) is the probability of moving from page j to page i.",
+    "example": "Page A sends all visitors to B. Page B splits equally between A and B. Begin at A.",
+    "steps": [
+      "The transition matrix is [[0, 1/2], [1, 1/2]]. Its columns each sum to 1.",
+      "The first two distributions are (0, 1) and (1/2, 1/2).",
+      "At stationarity a = b/2 and a + b = 1, giving (1/3, 2/3)."
+    ],
+    "application": "The stationary distribution ranks pages in this simplified random walk.",
+    "question": "For P = [[0, 1/2], [1, 1/2]], which probability column is stationary?",
+    "correct": 1,
+    "options": [
+      [
+        "(1/2, 1/2)",
+        "One transition changes it to (1/4, 3/4)."
+      ],
+      [
+        "(1/3, 2/3)",
+        "Multiplication leaves both entries unchanged and they sum to 1."
+      ],
+      [
+        "(1, 2)",
+        "The ratio is right, but the entries sum to 3."
+      ]
+    ],
+    "transfer": "Does having a unique stationary distribution guarantee convergence from every start?",
+    "solution": "No. When two pages always send visitors to each other, (1/2, 1/2) is the only stationary distribution. Starting entirely on A produces an alternating sequence."
+  },
+  {
+    "slug": "sensitivity",
+    "topic": "LU and measurement error",
+    "title": "Why can a small error matter?",
+    "prior": "Triangular solves and sensitivity",
+    "definition": "A small final pivot can amplify a particular measurement error. A tiny residual alone does not guarantee an accurate solution.",
+    "example": "Use A = [[1, 1], [1, 1.01]] and b = (2, 2.01). Increase the second reading by 0.001.",
+    "steps": [
+      "Subtract row one from row two. The upper triangular rows are (1, 1) and (0, 0.01). The elimination multiplier is 1.",
+      "The second unknown changes by 0.001 / 0.01 = 0.1.",
+      "The first equation fixes the sum. The solution changes from (1, 1) to (0.9, 1.1)."
+    ],
+    "application": "Reusing LU saves work across several right-hand sides. It cannot remove sensitivity in the data.",
+    "question": "After elimination the last equation is 0.001y = c. How much does y change if c increases by 0.002?",
+    "correct": 2,
+    "options": [
+      [
+        "0.002",
+        "That is the input change. Divide by the final pivot."
+      ],
+      [
+        "0.000002",
+        "Multiplying by the pivot reverses the triangular solve."
+      ],
+      [
+        "2",
+        "The change is 0.002 divided by 0.001."
+      ]
+    ],
+    "transfer": "Does a small determinant alone prove poor conditioning?",
+    "solution": "No. A nonzero scalar multiple of the identity has condition number 1 in the Euclidean norm. Its determinant can be arbitrarily small."
+  }
+]

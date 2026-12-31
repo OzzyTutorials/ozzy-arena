@@ -9,7 +9,6 @@ export interface DrillRecord {
   correct: number;
   streak: number;
   bestStreak: number;
-  mastered: boolean;
   lastPlayed?: string;
 }
 
@@ -57,9 +56,15 @@ export function readProgress(): ArenaProgress {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<ArenaProgress>;
-    const dailyHistory = parsed.dailyHistory ?? {};
+    const dailyHistory = Object.fromEntries(Object.entries(parsed.dailyHistory ?? {}).filter(([key, d]) =>
+      d && d.date === key && Array.isArray(d.rounds) && d.rounds.length === 3 &&
+      d.rounds.every(x => Number.isInteger(x) && x >= 0 && x <= 100) &&
+      d.score === d.rounds.reduce((sum,x) => sum+x, 0)));
+    const drills = Object.fromEntries(Object.entries(parsed.drills ?? {}).filter(([,d]) =>
+      d && [d.attempts,d.correct,d.bestStreak,d.streak].every(x => Number.isSafeInteger(x) && x >= 0) &&
+      d.correct <= d.attempts && d.streak <= d.bestStreak && d.bestStreak <= d.correct));
     return {
-      drills: parsed.drills ?? {},
+      drills,
       dailyHistory,
       dailyStreak: computeDailyStreak(dailyHistory),
     };
@@ -93,13 +98,11 @@ export function useArenaProgress() {
         correct: 0,
         streak: 0,
         bestStreak: 0,
-        mastered: false,
       };
       const attempts = curr.attempts + 1;
       const correct = curr.correct + (isCorrect ? 1 : 0);
       const streak = isCorrect ? curr.streak + 1 : 0;
       const bestStreak = Math.max(curr.bestStreak, streak);
-      const mastered = curr.mastered || bestStreak >= 4 || (attempts >= 5 && correct / attempts >= 0.8);
       const next: ArenaProgress = {
         ...prev,
         drills: {
@@ -109,7 +112,6 @@ export function useArenaProgress() {
             correct,
             streak,
             bestStreak,
-            mastered,
             lastPlayed: new Date().toISOString(),
           },
         },
@@ -146,12 +148,10 @@ export function useArenaProgress() {
     const drillVals = Object.values(progress.drills);
     const totalAttempts = drillVals.reduce((acc, d) => acc + d.attempts, 0);
     const totalCorrect = drillVals.reduce((acc, d) => acc + d.correct, 0);
-    const masteredCount = drillVals.filter((d) => d.mastered).length;
     const accuracy = totalAttempts > 0 ? Math.round((totalCorrect / totalAttempts) * 100) : 0;
     return {
       totalAttempts,
       totalCorrect,
-      masteredCount,
       accuracy,
       dailyStreak: progress.dailyStreak,
       dailyCompleted: Object.keys(progress.dailyHistory).length,

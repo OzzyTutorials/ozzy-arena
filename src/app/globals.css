@@ -87,3 +87,73 @@ input[type="range"].ozzy-slider-green::-webkit-slider-thumb {
 .katex-display {
   margin: 0.45rem 0;
 }
+
+:where(button, a, input, summary, select):focus-visible,
+input.ozzy-slider:focus-visible {
+  outline: 3px solid #00d9ff !important;
+  outline-offset: 3px;
+}
+[data-stage] .ozzy-slider {
+  height: 32px !important;
+  background: linear-gradient(#172030, #172030) center / 100% 6px no-repeat !important;
+}
+[data-stage] .ozzy-slider::-webkit-slider-thumb { width: 24px !important; height: 24px !important; }
+[data-stage] svg text { pointer-events: none; }
+[data-stage] .grid > * { min-width: 0; overflow-wrap: anywhere; }
+[data-stage] .katex-display { overflow-x: auto; padding-block: 0.3rem; }
+[data-stage] .katex-display > .katex { min-width: max-content; }
+[data-stage] { overflow-wrap: anywhere; }
+@media screen {
+  [data-stage="true"] { font-size: 1.25rem; }
+  [data-stage="true"] :is(.text-xs, .text-sm, .text-base, .text-lg) { font-size: 1.125rem; line-height: 1.5; }
+  [data-stage="true"] .katex { font-size: 1.55rem; }
+  [data-stage="true"] svg text { font-weight: bold; }
+}
+@media screen and (min-width: 1024px) {
+  main:has([data-stage="true"]) { max-width: 100rem; }
+  [data-stage="true"] .aspect-square { max-height: 74vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-stage] * { animation: none !important; transition: none !important; }
+}
+
+.worksheet {
+  margin-inline: auto;
+  max-width: 48rem;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  background: white;
+  color: #142b3d;
+  font: 1rem/1.45 Arial, sans-serif;
+}
+.worksheet li { margin-block: 1em; break-inside: avoid; }
+.worksheet li::marker { font-weight: bold; }
+.workspace-lines { margin-top: .5em; height: 5em; border-bottom: 1px solid #a1abb5; }
+
+@media print {
+  html:has(.course), body:has(.course), body:has(.course) .ozzy-grid-bg {
+    color-scheme: light;
+    background: white !important;
+    display: block;
+    min-height: 0;
+  }
+  body:has(.course) :is(header,footer), .course > :not(.worksheet) { display: none !important; }
+  main:has(.course), .course, .course .worksheet {
+    display: block !important;
+    color: black;
+    max-width: none;
+    padding: 0 !important;
+    margin: 0 !important;
+    font: 11pt/1.35 Arial, sans-serif;
+  }
+  .workspace-lines { height: 30mm; }
+  .course .worksheet > p:last-child { break-inside: avoid; }
+}
+
+@media screen {
+  :where(a, button, input, select, summary, textarea):focus-visible {
+    outline: 3px solid #ffcd72;
+    outline-offset: 3px;
+    scroll-margin-block: 8rem 2rem;
+  }
+  main { scroll-margin-top: 7rem; }
+}

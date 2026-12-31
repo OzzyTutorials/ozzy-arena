@@ -8,114 +8,9 @@ import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
+import { integerAnswer, labReturnPath, lessonLink, readDecimal } from "@/lib/classroom";
 
-interface RankDrillQuestion {
-  id: number;
-  kind: "classify" | "critical-k";
-  prompt: string;
-  tex: string;
-  options?: ("0" | "1" | "∞")[];
-  correctAnswer: string;
-  rank: number;
-  nullity: number;
-  rrefTex: string;
-  explanation: string;
-}
-
-function generateRankQuestions(seed: string): RankDrillQuestion[] {
-  const rng = createRng(`la2-${seed}`);
-  const out: RankDrillQuestion[] = [];
-
-  for (let i = 0; i < 5; i++) {
-    if (i % 2 === 0) {
-      // Classify 0 / 1 / ∞ solutions
-      const mode = rng.pick(["0", "1", "∞"] as const);
-      const a = rng.pick([1, 2, 3]);
-      const b = rng.pick([-2, -1, 1, 2]);
-      const mult = rng.pick([2, 3]);
-
-      if (mode === "1") {
-        const c = a * mult;
-        const d = b * mult + rng.pick([-2, 1, 2]);
-        const b1 = rng.int(-4, 4);
-        const b2 = rng.int(-4, 4);
-        out.push({
-          id: i + 1,
-          kind: "classify",
-          prompt: "How many solutions does this linear system Ax = b have?",
-          tex: `\\left[\\begin{array}{cc|c} ${a} & ${b} & ${b1} \\\\ ${c} & ${d} & ${b2} \\end{array}\\right]`,
-          options: ["0", "1", "∞"],
-          correctAnswer: "1",
-          rank: 2,
-          nullity: 0,
-          rrefTex: `\\text{rank}(A) = 2,\\quad \\text{nullity}(A) = 0,\\quad \\det(A) = ${
-            a * d - b * c
-          } \\neq 0`,
-          explanation:
-            "Both columns are linearly independent (full rank 2), so the two lines intersect at exactly one point.",
-        });
-      } else if (mode === "0") {
-        const c = a * mult;
-        const d = b * mult;
-        const b1 = rng.pick([1, 2, 3]);
-        const b2 = b1 * mult + rng.pick([-2, 1, 3]);
-        out.push({
-          id: i + 1,
-          kind: "classify",
-          prompt: "How many solutions does this linear system Ax = b have?",
-          tex: `\\left[\\begin{array}{cc|c} ${a} & ${b} & ${b1} \\\\ ${c} & ${d} & ${b2} \\end{array}\\right]`,
-          options: ["0", "1", "∞"],
-          correctAnswer: "0",
-          rank: 1,
-          nullity: 1,
-          rrefTex: `R_2 - ${mult}R_1 \\implies \\begin{bmatrix} 0 & 0 & \\big| & ${
-            b2 - mult * b1
-          } \\end{bmatrix} \\text{ (Contradiction)}`,
-          explanation: `Row 2 of A is ${mult}× Row 1, but ${b2} ≠ ${mult}×${b1}. The lines are parallel and never meet (b ∉ Col(A)).`,
-        });
-      } else {
-        const c = a * mult;
-        const d = b * mult;
-        const b1 = rng.pick([-2, 1, 2, 3]);
-        const b2 = b1 * mult;
-        out.push({
-          id: i + 1,
-          kind: "classify",
-          prompt: "How many solutions does this linear system Ax = b have?",
-          tex: `\\left[\\begin{array}{cc|c} ${a} & ${b} & ${b1} \\\\ ${c} & ${d} & ${b2} \\end{array}\\right]`,
-          options: ["0", "1", "∞"],
-          correctAnswer: "∞",
-          rank: 1,
-          nullity: 1,
-          rrefTex: `R_2 - ${mult}R_1 \\implies \\begin{bmatrix} 0 & 0 & \\big| & 0 \\end{bmatrix},\\quad \\text{rank}(A)=1,\\; \\text{nullity}(A)=1`,
-          explanation: `Equation 2 is an exact ${mult}× multiple of Equation 1. The system has 1 free variable, giving infinitely many solutions along a line.`,
-        });
-      }
-    } else {
-      // Find critical k for infinite solutions
-      const a = rng.pick([1, 2, 3]);
-      const b = rng.pick([-3, -1, 2, 4]);
-      const mult = rng.pick([2, 3, -2]);
-      const b1 = rng.pick([1, 2, 3, -2]);
-      const k = b1 * mult;
-      out.push({
-        id: i + 1,
-        kind: "critical-k",
-        prompt:
-          "Find the exact value of k so that this rank-deficient system has INFINITELY MANY solutions (rather than 0 solutions).",
-        tex: `\\left[\\begin{array}{cc|c} ${a} & ${b} & ${b1} \\\\ ${a * mult} & ${
-          b * mult
-        } & k \\end{array}\\right]`,
-        correctAnswer: String(k),
-        rank: 1,
-        nullity: 1,
-        rrefTex: `R_2 = ${mult}R_1 \\implies k = (${mult})(${b1}) = ${k}`,
-        explanation: `Because row 2 of A equals ${mult}× row 1, consistency requires k = ${mult} × ${b1} = ${k}. Any other k yields 0 solutions.`,
-      });
-    }
-  }
-  return out;
-}
+import { generateRankQuestions } from "@/lib/introDrills";
 
 function RankNullityArenaInner() {
   const searchParams = useSearchParams();
@@ -124,18 +19,18 @@ function RankNullityArenaInner() {
   const [inputVal, setInputVal] = useState("");
   const [submitted, setSubmitted] = useState<null | { correct: boolean; picked: string }>(null);
   const [score, setScore] = useState(0);
-  const [stageMode, setStageMode] = useState(false);
+  const [stageMode, setStageMode] = useState(searchParams.get("stage") === "1");
 
   const { recordDrillAttempt, progress } = useArenaProgress();
-  const questions = useMemo(() => generateRankQuestions(seed), [seed]);
+  const questions = useMemo(() => generateRankQuestions(createRng(`la2-${seed}`)), [seed]);
   const current = questions[idx];
 
   const checkAnswer = (ans: string) => {
-    if (submitted) return;
+    if (submitted || (current.kind === "critical-k" && readDecimal(ans) === null)) return;
     const isCorrect =
       current.kind === "classify"
         ? ans === current.correctAnswer
-        : Math.abs(Number(ans) - Number(current.correctAnswer)) < 1e-6;
+        : integerAnswer(ans, Number(current.correctAnswer));
     setSubmitted({ correct: isCorrect, picked: ans });
     if (isCorrect) setScore((s) => s + 1);
     recordDrillAttempt("rank-nullity-arena", isCorrect);
@@ -151,23 +46,36 @@ function RankNullityArenaInner() {
     }
   };
 
-  const newVariant = () => {
-    setSeed(randomSeedTag());
+  const origin = new URLSearchParams(searchParams.get("from")?.slice(0, 1024));
+  const lesson = searchParams.get("lesson") ?? origin.get("lesson");
+  const back = lessonLink(lesson, stageMode, searchParams.get("embed") === "1");
+  if (back && lesson) origin.set("lesson",lesson);
+  const from = origin.toString();
+  const query = new URLSearchParams({seed});
+  if (from) query.set("from",from);
+  if (stageMode) query.set("stage","1");
+  const labPath = labReturnPath("/lab/rank-and-systems", from, stageMode, searchParams.get("embed") === "1");
+  const restart = () => {
     setIdx(0);
     setInputVal("");
     setSubmitted(null);
     setScore(0);
   };
+  const newVariant = () => {
+    setSeed(randomSeedTag());
+    restart();
+  };
 
   const rec = progress.drills["rank-nullity-arena"];
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div data-stage={stageMode} className="space-y-5 max-w-4xl mx-auto">
+      {back && <Link href={back.href} className="inline-block text-ozzy-cyan underline">← Back to {back.title}</Link>}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-ozzy-green mb-1">
             <Link
-              href="/lab/rank-and-systems"
+              href={labPath}
               className="text-ozzy-cyan hover:underline inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3 h-3" /> Back to LA-2 Lab
@@ -180,10 +88,11 @@ function RankNullityArenaInner() {
           </h1>
         </div>
         <ShareEmbedBar
-          statePath={`/drill/rank-nullity-arena?seed=${encodeURIComponent(seed)}`}
+          statePath={`/drill/rank-nullity-arena?${query}`}
           stageMode={stageMode}
           onToggleStageMode={() => setStageMode((v) => !v)}
-          onReset={newVariant}
+            onReset={restart}
+            resetLabel="Restart set"
         />
       </div>
 
@@ -248,16 +157,18 @@ function RankNullityArenaInner() {
             }}
             className="flex flex-wrap items-center gap-3"
           >
-            <label className="font-mono text-sm text-ozzy-cyan">k =</label>
+            <label htmlFor="rank-answer" className="font-mono text-sm text-ozzy-cyan">k =</label>
             <input
-              type="number"
+                  id="rank-answer" type="number"
               step="any"
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               disabled={submitted !== null}
               placeholder="Enter k..."
+              aria-invalid={!!inputVal && readDecimal(inputVal) === null}
               className="w-36 rounded-lg bg-black border border-ozzy-cyan/40 px-3 py-2 font-mono text-sm text-white focus:outline-none focus:border-ozzy-cyan tabular-nums"
             />
+            {inputVal && readDecimal(inputVal) === null && <p role="alert">Check the number or use fewer digits.</p>}
             {submitted === null && (
               <button
                 type="submit"

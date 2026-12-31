@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Play, Pause, Sparkles } from "lucide-react";
+import { frame } from "@/lib/transformations";
 import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { OZZY_COLORS } from "@/lib/theme";
+import { NumberEntry } from "@/components/math/NumberEntry";
+import { texNumber, determinantReading, applyMatrix, type Matrix2 } from "@/lib/linear";
+import { classroomPath, lessonLink, readNumbers } from "@/lib/classroom";
 
 interface Matrix2x2 {
   a: number;
@@ -17,66 +21,60 @@ interface Matrix2x2 {
 
 const PRESETS: { id: string; label: string; m: Matrix2x2; note: string }[] = [
   { id: "identity", label: "Identity", m: { a: 1, b: 0, c: 0, d: 1 }, note: "No distortion" },
+  { id: "turn90", label: "Quarter turn", m:{a:0,b:-1,c:1,d:0},note:"Rotate 90° counterclockwise" },
+  { id: "turn180", label: "Half turn", m:{a:-1,b:0,c:0,d:-1},note:"Compare rotation and interpolation at t = 0.5" },
+  { id: "stretch", label: "Stretch", m:{a:2,b:0,c:0,d:0.5},note:"Double width and halve height" },
+  { id: "project", label: "Projection", m:{a:1,b:0,c:0,d:0},note:"Project onto the horizontal axis" },
+  { id: "zero", label: "Zero map", m:{a:0,b:0,c:0,d:0},note:"Every input maps to the origin" },
   { id: "shear", label: "Horizontal Shear", m: { a: 1, b: 1.5, c: 0, d: 1 }, note: "Area preserved (det = 1)" },
   {
     id: "rot45",
     label: "Rotation 45°",
-    m: { a: 0.71, b: -0.71, c: 0.71, d: 0.71 },
-    note: "Orthogonal (det ≈ 1)",
+    m: { a: Math.SQRT1_2, b: -Math.SQRT1_2, c: Math.SQRT1_2, d: Math.SQRT1_2 },
+    note: "45° rotation (rounded for display)",
   },
   { id: "reflect", label: "Reflection", m: { a: 1, b: 0, c: 0, d: -1 }, note: "Flips orientation (det = -1)" },
   { id: "singular", label: "Rank-1 Collapse", m: { a: 2, b: 1, c: 1, d: 0.5 }, note: "Singular (det = 0)" },
   {
     id: "catmap",
-    label: "Arnold's Cat Map",
+    label: "Cat map matrix",
     m: { a: 2, b: 1, c: 1, d: 1 },
-    note: "Area-preserving chaos (det = 1)",
+    note: "Linear part only, before reduction modulo 1",
   },
 ];
 
-function parseMatrixParam(raw: string | null): Matrix2x2 {
-  if (!raw) return { a: 1.5, b: 1, c: 0.5, d: 1.5 };
-  const parts = raw.split(",").map((s) => Number(s));
-  if (parts.length === 4 && parts.every((v) => Number.isFinite(v))) {
-    return {
-      a: Math.max(-4, Math.min(4, parts[0])),
-      b: Math.max(-4, Math.min(4, parts[1])),
-      c: Math.max(-4, Math.min(4, parts[2])),
-      d: Math.max(-4, Math.min(4, parts[3])),
-    };
-  }
-  return { a: 1.5, b: 1, c: 0.5, d: 1.5 };
-}
-
-function fmt(n: number): string {
-  const cleaned = Math.abs(n) < 1e-9 ? 0 : n;
-  return Number.isInteger(cleaned) ? String(cleaned) : cleaned.toFixed(2);
+function fmt(n: number) {
+  return String(Number(n.toPrecision(12)));
 }
 
 function MatrixTransformationsLabInner() {
   const searchParams = useSearchParams();
-  const initialMatrix = useMemo(() => parseMatrixParam(searchParams.get("m")), [searchParams]);
-
-  const [matrix, setMatrix] = useState<Matrix2x2>(initialMatrix);
-  const [probe, setProbe] = useState<{ x: number; y: number }>({ x: 1, y: 1 });
-  const [showProbe, setShowProbe] = useState(true);
-  const [stageMode, setStageMode] = useState(false);
-  const [animT, setAnimT] = useState(1);
+  const m = readNumbers(searchParams.get("m"), 4, 4);
+  const x = readNumbers(searchParams.get("x"), 2, 4);
+  const [matrix, setMatrix] = useState<Matrix2x2>(m
+    ? {a:m[0], b:m[1], c:m[2], d:m[3]} : PRESETS[0].m);
+  const [probe, setProbe] = useState(x ? { x:x[0], y:x[1] } : {x:1, y:1});
+  const [showProbe, setShowProbe] = useState(searchParams.get("show") !== "0");
+  const [stageMode, setStageMode] = useState(searchParams.get("stage") === "1");
+  const [circular,setCircular]=useState(searchParams.get("path")!=="linear");
+  const progress=readNumbers(searchParams.get("t"),1,1)?.[0];
+  const [animT, setAnimT] = useState(progress!==undefined && progress>=0?progress:1);
   const [isAnimating, setIsAnimating] = useState(false);
   const [dragging, setDragging] = useState<"i" | "j" | "x" | null>(null);
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const rafRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    setMatrix(initialMatrix);
+  const stopAnimation = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
     setAnimT(1);
     setIsAnimating(false);
-  }, [initialMatrix]);
+  };
 
-  // Smooth I -> A interpolation animation
+  // Ease the time parameter along the selected path.
   const runAnimation = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {setAnimT(0.5);setIsAnimating(false);return;}
     setIsAnimating(true);
     setAnimT(0);
     const start = performance.now();
@@ -101,18 +99,15 @@ function MatrixTransformationsLabInner() {
     };
   }, []);
 
-  // Effective matrix at interpolation t
-  const eff: Matrix2x2 = {
-    a: 1 + (matrix.a - 1) * animT,
-    b: matrix.b * animT,
-    c: matrix.c * animT,
-    d: 1 + (matrix.d - 1) * animT,
-  };
-
-  const det = matrix.a * matrix.d - matrix.b * matrix.c;
-  const effDet = eff.a * eff.d - eff.b * eff.c;
-  const isSingular = Math.abs(det) < 0.015;
-  const isFlipped = det < -0.015;
+  const entries: Matrix2 = [matrix.a,matrix.b,matrix.c,matrix.d];
+  const rotation=PRESETS.some(p=>["turn90","turn180","rot45"].includes(p.id) &&
+    p.m.a===matrix.a && p.m.b===matrix.b && p.m.c===matrix.c && p.m.d===matrix.d);
+  const [fa,fb,fc,fd]=frame(entries,animT,circular && rotation);
+  const eff={a:fa,b:fb,c:fc,d:fd};
+  const {value:det, rounded, approximate} = determinantReading(entries);
+  const effDet = animT === 1 ? det : eff.a * eff.d - eff.b * eff.c;
+  const isSingular = det === 0;
+  const isFlipped = det < 0;
 
   // SVG coordinate space: viewBox 0..560, math domain [-5, 5]
   const SIZE = 560;
@@ -124,9 +119,11 @@ function MatrixTransformationsLabInner() {
   const toMath = (clientX: number, clientY: number) => {
     const svg = svgRef.current;
     if (!svg) return { x: 0, y: 0 };
-    const rect = svg.getBoundingClientRect();
-    const nx = (clientX - rect.left) / rect.width;
-    const ny = (clientY - rect.top) / rect.height;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return {x:0,y:0};
+    const pt = new DOMPoint(clientX,clientY).matrixTransform(ctm.inverse());
+    const nx = pt.x / SIZE;
+    const ny = pt.y / SIZE;
     const rawX = nx * 2 * RANGE - RANGE;
     const rawY = RANGE - ny * 2 * RANGE;
     // Snap cleanly to 0.25 increments
@@ -136,6 +133,7 @@ function MatrixTransformationsLabInner() {
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging) return;
+    stopAnimation();
     const pt = toMath(e.clientX, e.clientY);
     if (dragging === "i") {
       setAnimT(1);
@@ -163,29 +161,34 @@ function MatrixTransformationsLabInner() {
   const ijTip = toSvg(eff.a + eff.b, eff.c + eff.d);
 
   const probeSvg = toSvg(probe.x, probe.y);
-  const axPt = transformPt(probe.x, probe.y);
+  const [ax,ay] = applyMatrix(entries,[probe.x,probe.y]);
+  const axPt = animT === 1 ? {x:ax,y:ay} : transformPt(probe.x,probe.y);
   const axSvg = toSvg(axPt.x, axPt.y);
+  const clipped = [eff.a+eff.b, eff.c+eff.d, ...(showProbe ? [axPt.x,axPt.y] : [])]
+    .some(v => Math.abs(v) > RANGE);
+  const query = new URLSearchParams({m:entries.join(","), x:[probe.x,probe.y].join(","), show:showProbe?"1":"0"});
+  const lesson = searchParams.get("lesson");
+  const back = lessonLink(lesson, stageMode, searchParams.get("embed") === "1");
+  if (back && lesson) query.set("lesson",lesson);
+  if (stageMode) query.set("stage","1");
+  const snapshot=new URLSearchParams(query);
+  if(!isAnimating && animT!==1)snapshot.set("t",String(animT));
+  if(rotation && !circular)snapshot.set("path","linear");
+  const statePath = "/lab/matrix-transformations?" + snapshot;
 
-  const statePath = `/lab/matrix-transformations?m=${fmt(matrix.a)},${fmt(matrix.b)},${fmt(
-    matrix.c
-  )},${fmt(matrix.d)}`;
-
-  const paraFill = Math.abs(effDet) < 0.015
+  const paraFill = effDet === 0
     ? "rgba(255, 92, 138, 0.35)"
     : effDet < 0
     ? "rgba(255, 92, 138, 0.22)"
     : "rgba(0, 217, 255, 0.2)";
-  const paraStroke = Math.abs(effDet) < 0.015 || effDet < 0 ? OZZY_COLORS.coral : OZZY_COLORS.cyan;
+  const paraStroke = effDet <= 0 ? OZZY_COLORS.coral : OZZY_COLORS.cyan;
 
-  const matrixTex = `A = \\begin{bmatrix} ${fmt(matrix.a)} & ${fmt(matrix.b)} \\\\ ${fmt(
-    matrix.c
-  )} & ${fmt(matrix.d)} \\end{bmatrix}`;
-  const detTex = `\\det(A) = (${fmt(matrix.a)})(${fmt(matrix.d)}) - (${fmt(matrix.b)})(${fmt(
-    matrix.c
-  )}) = ${fmt(det)}`;
+  const matrixTex = `A = \\begin{bmatrix} ${texNumber(matrix.a)} & ${texNumber(matrix.b)} \\\\ ${texNumber(matrix.c)} & ${texNumber(matrix.d)} \\end{bmatrix}`;
+  const detTex = `\\det(A) = ad-bc ${approximate ? "\\approx" : "="} ${texNumber(rounded)}`;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-stage={stageMode}>
+      {back && <Link href={back.href} className="inline-block text-ozzy-cyan underline">← Back to {back.title}</Link>}
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
@@ -193,7 +196,7 @@ function MatrixTransformationsLabInner() {
             <span>LA-1 · INTERACTIVE VISUAL LAB</span>
             <span className="text-ozzy-dim/50">|</span>
             <Link
-              href="/drill/transformation-detective"
+              href={classroomPath("/drill/transformation-detective?from=" + encodeURIComponent(query.toString()) + (stageMode ? "&stage=1" : ""), searchParams.get("embed") === "1")}
               className="text-ozzy-green hover:underline inline-flex items-center gap-1"
             >
               Switch to Parameterized Drill <ArrowRight className="w-3 h-3" />
@@ -210,12 +213,22 @@ function MatrixTransformationsLabInner() {
           onReset={() => {
             setMatrix({ a: 1, b: 0, c: 0, d: 1 });
             setProbe({ x: 1, y: 1 });
-            setAnimT(1);
+            setShowProbe(true);
+            setCircular(true);
+            stopAnimation();
           }}
         />
       </div>
 
-      {/* Main Split Workspace */}
+      {((searchParams.has("m") && !m) || (searchParams.has("x") && !x)) &&
+        <p role="alert">Invalid link values were replaced by defaults. Enter coordinates from −4 to 4.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-ozzy-dim">Predict Ax from the two columns. Values below the plot describe the final matrix.</p>
+        <Link className="text-ozzy-cyan underline" href={classroomPath("/linear-algebra/transformations?view=basis"+
+          ([...entries,probe.x,probe.y].every(v=>String(v).length<=8 && !/e/i.test(String(v)))?"&a="+entries.join(",")+"&x="+[probe.x,probe.y].join(","):"")+
+          (stageMode?"&stage=1":""),searchParams.get("embed")==="1")}>Open transformation studio →</Link>
+      </div>
+      {clipped && <p className="text-ozzy-coral" role="status">Part of this frame lies outside the −5 to 5 window.</p>}
       <div
         className={`grid gap-5 ${
           stageMode ? "grid-cols-1 xl:grid-cols-12" : "grid-cols-1 lg:grid-cols-12"
@@ -231,11 +244,11 @@ function MatrixTransformationsLabInner() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 text-ozzy-cyan font-mono">
                 <span className="h-2.5 w-2.5 rounded-full bg-ozzy-cyan shadow-glow-cyan" />
-                Drag î&apos; = [{fmt(matrix.a)}, {fmt(matrix.c)}]ᵀ
+                {animT===1?"Drag":"Frame"} î&apos; ≈ [{fmt(eff.a)}, {fmt(eff.c)}]ᵀ
               </span>
               <span className="inline-flex items-center gap-1.5 text-ozzy-green font-mono">
                 <span className="h-2.5 w-2.5 rounded-full bg-ozzy-green shadow-glow-green" />
-                Drag ĵ&apos; = [{fmt(matrix.b)}, {fmt(matrix.d)}]ᵀ
+                {animT===1?"Drag":"Frame"} ĵ&apos; ≈ [{fmt(eff.b)}, {fmt(eff.d)}]ᵀ
               </span>
             </div>
             <button
@@ -245,16 +258,34 @@ function MatrixTransformationsLabInner() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-ozzy-cyan/15 border border-ozzy-cyan/40 px-3 py-1 text-xs font-semibold text-ozzy-cyan hover:bg-ozzy-cyan hover:text-black transition-colors disabled:opacity-50"
             >
               {isAnimating ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              Animate I → A
+              {rotation && circular?"Animate rotation":"Animate interpolation"}
             </button>
           </div>
 
+          <div className="space-y-2 text-sm">
+            {rotation && <div className="flex flex-wrap gap-2">
+              {["Rotation","Entrywise interpolation"].map((label,i)=><button key={label} aria-pressed={circular===(i===0)}
+                className="rounded-lg border border-white/25 px-3 py-2 aria-pressed:text-ozzy-cyan aria-pressed:border-ozzy-cyan"
+                onClick={()=>{if(rafRef.current)cancelAnimationFrame(rafRef.current);setIsAnimating(false);setCircular(i===0)}}>{label}</button>)}
+            </div>}
+            <p>{rotation && circular?"The angle changes continuously. Lengths and area stay fixed.":"Each entry follows (1 − t)I + tA. Even invertible endpoints can pass through a singular matrix."}</p>
+            <label className="block">Path progress · t = {Number(animT.toFixed(3))}
+              <input className="ozzy-slider" type="range" min="0" max="1" step="0.01" aria-label="Path progress" value={animT}
+                onChange={e=>{stopAnimation();setAnimT(+e.target.value)}}/>
+            </label>
+            <button className="underline text-ozzy-cyan" onClick={()=>{stopAnimation();setAnimT(0.5)}}>Inspect midpoint</button>
+            <span className="ml-3 font-mono">Frame determinant ≈ {fmt(effDet)}</span>
+            {showProbe && animT!==1 && <p className="font-mono text-ozzy-coral">A(t)x ≈ ({fmt(axPt.x)}, {fmt(axPt.y)})</p>}
+            {rotation && matrix.a===-1 && animT===0.5 && <p role="status">{circular?"At 90° the rotated square still has area 1.":"At the midpoint (I + (−I))/2 = 0. The whole plane maps to the origin."}</p>}
+          </div>
           <div className="relative w-full aspect-square max-h-[620px] mx-auto rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden touch-none select-none">
             <svg
               ref={svgRef}
               viewBox={`0 0 ${SIZE} ${SIZE}`}
               className="w-full h-full cursor-crosshair"
               onPointerMove={handlePointerMove}
+                onPointerCancel={handlePointerUp}
+                role="img" aria-label="Basis images, unit square and transformed probe"
               onPointerUp={handlePointerUp}
               onPointerLeave={handlePointerUp}
             >
@@ -404,14 +435,14 @@ function MatrixTransformationsLabInner() {
                     filter="url(#glow-coral)"
                   />
                   <text
-                    x={axSvg.sx + 9}
+                    x={axSvg.sx - 14} textAnchor="end"
                     y={axSvg.sy - 8}
                     fill={OZZY_COLORS.coral}
                     fontSize="13"
                     fontWeight="700"
                     fontFamily="var(--font-jetbrains-mono)"
                   >
-                    Ax
+                    {animT===1?"Ax":"A(t)x"}
                   </text>
                   {/* Draggable x handle */}
                   <circle
@@ -519,8 +550,8 @@ function MatrixTransformationsLabInner() {
                 }}
               />
               <text
-                x={jTip.sx + 14}
-                y={jTip.sy - 10}
+                x={jTip.sx - 14} textAnchor="end"
+                y={jTip.sy + 18}
                 fill={OZZY_COLORS.green}
                 fontSize="14"
                 fontWeight="700"
@@ -543,7 +574,7 @@ function MatrixTransformationsLabInner() {
           <div className="ozzy-panel rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xs uppercase tracking-wider text-ozzy-dim font-semibold">
-                Classroom Presets
+                Examples
               </h2>
               <label className="inline-flex items-center gap-1.5 text-xs text-ozzy-dim cursor-pointer">
                 <input
@@ -561,8 +592,8 @@ function MatrixTransformationsLabInner() {
                   key={p.id}
                   type="button"
                   onClick={() => {
-                    setMatrix(p.m);
-                    setAnimT(1);
+                  stopAnimation();
+                  setMatrix(p.m);
                   }}
                   className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-ozzy-dim hover:text-white hover:border-ozzy-cyan/50 hover:bg-ozzy-cyan/10 transition-colors"
                   title={p.note}
@@ -576,7 +607,10 @@ function MatrixTransformationsLabInner() {
             </div>
           </div>
 
-          {/* 2x2 Matrix Sliders */}
+          {showProbe && <div className="grid grid-cols-2 gap-3">
+            {(["x","y"] as const).map((k,i) => <NumberEntry key={k} label={"Probe x" + (i+1)}
+              value={probe[k]} limit={4} onValue={v => setProbe(p => ({...p,[k]:v}))} />)}
+          </div>}
           <div className="ozzy-panel rounded-2xl p-4 space-y-3">
             <h2 className="font-display text-xs uppercase tracking-wider text-ozzy-dim font-semibold">
               Matrix Entries A = [î&apos; &nbsp; ĵ&apos;]
@@ -594,24 +628,19 @@ function MatrixTransformationsLabInner() {
                   key={entry.key}
                   className="rounded-xl bg-black/70 border border-white/10 p-2.5 space-y-1.5"
                 >
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className={entry.color}>{entry.label}</span>
-                    <span className="text-white font-semibold tabular-nums">
-                      {fmt(matrix[entry.key])}
-                    </span>
-                  </div>
+                  <NumberEntry label={entry.label} value={matrix[entry.key]} limit={4}
+                    onValue={value => { stopAnimation(); setMatrix(prev => ({...prev,[entry.key]:value})); }} />
                   <input
                     type="range"
                     min={-4}
                     max={4}
-                    step={0.25}
+                    step="any"
+                    aria-label={entry.label + " slider"}
                     value={matrix[entry.key]}
                     onChange={(e) => {
-                      setAnimT(1);
-                      setMatrix((prev) => ({
-                        ...prev,
-                        [entry.key]: Number(e.target.value),
-                      }));
+                      stopAnimation();
+                      const value = e.currentTarget.valueAsNumber;
+                      setMatrix(prev => ({ ...prev, [entry.key]: Math.round(value*100)/100 }));
                     }}
                     className={`ozzy-slider ${entry.slider}`}
                   />
@@ -628,7 +657,7 @@ function MatrixTransformationsLabInner() {
           >
             <div className="flex items-center justify-between">
               <span className="font-display text-xs uppercase tracking-wider text-ozzy-dim font-semibold">
-                Live Determinant &amp; Area Verdict
+                Final Determinant &amp; Area Verdict
               </span>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono font-semibold ${
@@ -640,7 +669,7 @@ function MatrixTransformationsLabInner() {
                 }`}
               >
                 {isSingular
-                  ? "× Singular (Rank Collapse)"
+                  ? entries.every(v=>v===0)?"Rank 0 · image is the origin":"Rank 1 · image is a line"
                   : isFlipped
                   ? "↺ Orientation Flipped"
                   : "✓ Orientation Preserved"}
@@ -656,7 +685,7 @@ function MatrixTransformationsLabInner() {
               <div className="rounded-xl bg-black/60 border border-white/10 p-2.5">
                 <div className="text-ozzy-dim/75">Area Scale Factor |det(A)|</div>
                 <div className="font-mono text-lg font-bold text-white tabular-nums mt-0.5">
-                  {fmt(Math.abs(det))}×
+                  {approximate && "≈ "}{Math.abs(rounded)}×
                 </div>
               </div>
               <div className="rounded-xl bg-black/60 border border-white/10 p-2.5">
@@ -675,12 +704,11 @@ function MatrixTransformationsLabInner() {
               <div className="rounded-xl bg-black/60 border border-white/10 p-2.5 text-xs font-mono text-ozzy-dim tabular-nums">
                 Probe:{" "}
                 <span className="text-white">
-                  x = [{fmt(probe.x)}, {fmt(probe.y)}]ᵀ
+                  x = [{probe.x}, {probe.y}]ᵀ
                 </span>{" "}
                 →{" "}
                 <span className="text-ozzy-coral">
-                  Ax = [{fmt(matrix.a * probe.x + matrix.b * probe.y)},{" "}
-                  {fmt(matrix.c * probe.x + matrix.d * probe.y)}]ᵀ
+                    Ax ≈ [{fmt(ax)}, {fmt(ay)}]ᵀ
                 </span>
               </div>
             )}

@@ -7,6 +7,8 @@ import { ArrowRight, Compass, Sparkles } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { OZZY_COLORS } from "@/lib/theme";
+import { eigen2 } from "@/lib/linear";
+import { readNumbers } from "@/lib/classroom";
 
 interface Mat2 {
   a: number;
@@ -20,86 +22,65 @@ const EIGEN_PRESETS: { id: string; label: string; m: Mat2 }[] = [
   { id: "saddle", label: "Saddle (λ₁ > 1, |λ₂| < 1)", m: { a: 1.5, b: 0.5, c: 0.5, d: 0.5 } },
   { id: "rotation", label: "Pure Rotation (Complex λ)", m: { a: 0, b: -1, c: 1, d: 0 } },
   { id: "shear", label: "Defective Shear (Repeated λ=1)", m: { a: 1, b: 1.5, c: 0, d: 1 } },
+  { id: "reflection", label: "Reflection (λ = ±1)", m: { a: 0, b: 1, c: 1, d: 0 } },
+  { id: "projection", label: "Projection (λ = 0, 1)", m: { a: 1, b: 0, c: 0, d: 0 } },
   { id: "markov", label: "Markov Transition Matrix", m: { a: 0.8, b: 0.3, c: 0.2, d: 0.7 } },
 ];
 
 function fmt(n: number): string {
-  const c = Math.abs(n) < 1e-7 ? 0 : n;
-  return Number.isInteger(c) ? String(c) : c.toFixed(2);
+  return String(Number(n.toPrecision(8)));
 }
 
-function parseMat(raw: string | null): Mat2 {
-  if (!raw) return EIGEN_PRESETS[0].m;
-  const p = raw.split(",").map(Number);
-  if (p.length === 4 && p.every(Number.isFinite)) {
-    return { a: p[0], b: p[1], c: p[2], d: p[3] };
+function parseInitialMat(rawMat: string | null, rawPreset: string | null): Mat2 {
+  if (rawMat) {
+    const p = readNumbers(rawMat, 4, 3);
+    if (p) {
+      return { a: p[0], b: p[1], c: p[2], d: p[3] };
+    }
+  }
+  if (rawPreset) {
+    const preset = EIGEN_PRESETS.find((p) => p.id === rawPreset);
+    if (preset) return preset.m;
   }
   return EIGEN_PRESETS[0].m;
 }
 
-function computeEigen2x2(m: Mat2) {
-  const tr = m.a + m.d;
-  const det = m.a * m.d - m.b * m.c;
-  const disc = tr * tr - 4 * det;
-  if (disc < -1e-6) {
-    const re = tr / 2;
-    const im = Math.sqrt(-disc) / 2;
-    return { type: "complex" as const, tr, det, re, im, dirs: [] as { vx: number; vy: number; lambda: number }[] };
-  }
-  const s = Math.sqrt(Math.max(0, disc));
-  const l1 = (tr + s) / 2;
-  const l2 = (tr - s) / 2;
-  const getVec = (lam: number) => {
-    const r1x = m.a - lam;
-    const r1y = m.b;
-    const r2x = m.c;
-    const r2y = m.d - lam;
-    let vx = 1;
-    let vy = 0;
-    if (Math.hypot(r1x, r1y) > 1e-6) {
-      vx = -r1y;
-      vy = r1x;
-    } else if (Math.hypot(r2x, r2y) > 1e-6) {
-      vx = -r2y;
-      vy = r2x;
-    }
-    const len = Math.hypot(vx, vy) || 1;
-    return { vx: vx / len, vy: vy / len, lambda: lam };
-  };
-  const d1 = getVec(l1);
-  const dirs = [d1];
-  if (Math.abs(l1 - l2) > 1e-5) {
-    dirs.push(getVec(l2));
-  }
-  return { type: "real" as const, tr, det, l1, l2, dirs };
+function parseInitialAngle(rawAng: string | null): number {
+  const p = readNumbers(rawAng, 1, 360);
+  if (!p) return 25;
+  return ((p[0] % 360) + 360) % 360;
 }
+
 
 function EigenExplorerLabInner() {
   const searchParams = useSearchParams();
-  const initialMat = useMemo(() => parseMat(searchParams.get("m")), [searchParams]);
-
-  const [m, setM] = useState<Mat2>(initialMat);
-  const [angleDeg, setAngleDeg] = useState(25);
-  const [showPowers, setShowPowers] = useState(true);
-  const [stageMode, setStageMode] = useState(false);
+  const [m, setM] = useState<Mat2>(() =>
+    parseInitialMat(searchParams.get("m"), searchParams.get("preset"))
+  );
+  const [angleDeg, setAngleDeg] = useState<number>(() =>
+    parseInitialAngle(searchParams.get("ang"))
+  );
+  const [showPowers, setShowPowers] = useState<boolean>(
+    () => searchParams.get("powers") !== "0"
+  );
+  const [stageMode, setStageMode] = useState<boolean>(
+    () => searchParams.get("stage") === "1"
+  );
   const [dragging, setDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  const eigen = useMemo(() => computeEigen2x2(m), [m]);
+  const eigen = useMemo(() => eigen2([m.a,m.b,m.c,m.d]), [m]);
 
   const rad = (angleDeg * Math.PI) / 180;
   const vx = Math.cos(rad);
   const vy = Math.sin(rad);
   const avx = m.a * vx + m.b * vy;
   const avy = m.c * vx + m.d * vy;
-  const avLen = Math.hypot(avx, avy);
-
-  // Measure colinearity: |sin(theta)| = |v x Av| / (|v| |Av|)
-  const cross = vx * avy - vy * avx;
-  const dot = vx * avx + vy * avy;
-  const sinDiff = avLen > 1e-6 ? Math.abs(cross) / avLen : 0;
-  const isEigenLock = avLen < 1e-4 || sinDiff < 0.055; // ~3.1 degrees
-  const estLambda = dot; // since |v| = 1
+  // v is unit length, so vᵀAv minimizes the residual over real λ.
+  const estLambda = vx*avx + vy*avy;
+  const residual = Math.hypot(avx-estLambda*vx, avy-estLambda*vy);
+  const isEigenLock = eigen.type === "real" &&
+    residual <= 1e-10 * Math.hypot(m.a,m.b,m.c,m.d);
 
   // Compute A^k x0 trajectory starting from v (scaled to radius 1)
   const trajectory = useMemo(() => {
@@ -140,12 +121,19 @@ function EigenExplorerLabInner() {
   const avSvg = toSvg(avx, avy);
   const unitR = (1 / (2 * R)) * SIZE;
 
-  const statePath = `/lab/eigen-explorer?m=${fmt(m.a)},${fmt(m.b)},${fmt(m.c)},${fmt(m.d)}`;
+  const safeAng = Math.abs(angleDeg) < 1e-15 ? 0 : angleDeg;
+  const statePath =
+    "/lab/eigen-explorer?m=" +
+    [m.a, m.b, m.c, m.d].join(",") +
+    "&ang=" +
+    String(safeAng) +
+    (!showPowers ? "&powers=0" : "") +
+    (stageMode ? "&stage=1" : "");
 
   const charTex =
     eigen.type === "real"
       ? `\\lambda_1 = ${fmt(eigen.l1)},\\quad \\lambda_2 = ${fmt(eigen.l2)}`
-      : `\\lambda = ${fmt(eigen.re)} \\pm ${fmt(eigen.im)}i \\text{ (Complex — Pure Rotation/Spiral)}`;
+      : `\\lambda = ${fmt(eigen.re)} \\pm ${fmt(eigen.im)}i \\text{ (No real eigendirections)}`;
 
   return (
     <div className="space-y-5">
@@ -164,6 +152,9 @@ function EigenExplorerLabInner() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             Eigenvalues, Eigenvectors &amp; Matrix Powers
           </h1>
+          <Link href="/linear-algebra/eigenvalues" className="text-xs text-ozzy-cyan underline">
+            Open full Diagonalization &amp; Multiplicity workshop →
+          </Link>
         </div>
         <ShareEmbedBar
           statePath={statePath}
@@ -172,6 +163,7 @@ function EigenExplorerLabInner() {
           onReset={() => {
             setM(EIGEN_PRESETS[0].m);
             setAngleDeg(25);
+            setShowPowers(true);
           }}
         />
       </div>
@@ -181,9 +173,9 @@ function EigenExplorerLabInner() {
         <div className={`ozzy-panel rounded-2xl p-4 space-y-3 ${stageMode ? "lg:col-span-8" : "lg:col-span-7"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-3 font-mono">
-              <span className="text-ozzy-cyan">● Drag v on Unit Circle ({angleDeg}°)</span>
+              <span className="text-ozzy-cyan">● Drag v on Unit Circle ({fmt(angleDeg)}°)</span>
               <span className={isEigenLock ? "text-ozzy-green font-bold" : "text-ozzy-coral"}>
-                ● Av {isEigenLock ? `LOCKED! λ ≈ ${fmt(estLambda)}` : "(not colinear)"}
+                ● Av {isEigenLock ? `Aligned, λ ≈ ${fmt(estLambda)}` : "(try another angle)"}
               </span>
             </div>
             <label className="inline-flex items-center gap-1.5 text-ozzy-dim cursor-pointer">
@@ -200,6 +192,8 @@ function EigenExplorerLabInner() {
           <div className="w-full aspect-square max-h-[560px] mx-auto rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden touch-none select-none">
             <svg
               ref={svgRef}
+              role="img"
+              aria-label={`Unit vector v at ${fmt(angleDeg)} degrees and image Av. ${isEigenLock ? "Aligned eigenvector direction." : "Not currently aligned."}`}
               viewBox={`0 0 ${SIZE} ${SIZE}`}
               className="w-full h-full cursor-crosshair"
               onPointerMove={handlePointerMove}
@@ -372,13 +366,13 @@ function EigenExplorerLabInner() {
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-mono">
                 <span className="text-ozzy-cyan">Sweep Unit Vector Angle θ</span>
-                <span className="text-white font-bold tabular-nums">{angleDeg}°</span>
+                <span className="text-white font-bold tabular-nums">{fmt(angleDeg)}°</span>
               </div>
               <input
                 type="range"
                 min={0}
                 max={360}
-                step={1}
+                step="any" aria-label="Direction of v in degrees"
                 value={angleDeg}
                 onChange={(e) => setAngleDeg(Number(e.target.value))}
                 className="ozzy-slider"
@@ -386,16 +380,25 @@ function EigenExplorerLabInner() {
             </div>
 
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {EIGEN_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setM(p.m)}
-                  className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs text-ozzy-dim hover:text-white hover:border-ozzy-cyan/50 transition-colors"
-                >
-                  {p.label}
-                </button>
-              ))}
+              {EIGEN_PRESETS.map((p) => {
+                const active =
+                  m.a === p.m.a && m.b === p.m.b && m.c === p.m.c && m.d === p.m.d;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setM(p.m)}
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+                      active
+                        ? "border-ozzy-cyan/60 bg-ozzy-cyan/15 text-ozzy-cyan font-medium"
+                        : "border-white/15 bg-white/5 text-ozzy-dim hover:text-white hover:border-ozzy-cyan/50"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -412,6 +415,7 @@ function EigenExplorerLabInner() {
                   </div>
                   <input
                     type="range"
+                    aria-label={`Matrix entry ${k}`}
                     min={-3}
                     max={3}
                     step={0.1}
@@ -431,11 +435,15 @@ function EigenExplorerLabInner() {
               </span>
               {isEigenLock && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-ozzy-green/20 border border-ozzy-green/40 px-2.5 py-0.5 text-[11px] font-mono text-ozzy-green font-semibold">
-                  <Sparkles className="w-3 h-3" /> Eigenvector Locked!
+                  <Sparkles className="w-3 h-3" /> Eigenpair within tolerance
                 </span>
               )}
             </div>
             <MathTex tex={charTex} display />
+            {eigen.type === "real" && eigen.repeated && <p className="text-ozzy-dim">
+              {eigen.scalar ? "Every nonzero vector is an eigenvector. The eigenspace has dimension 2."
+                : "Repeated eigenvalue with one independent eigendirection. This matrix is defective."}
+            </p>}
             <div className="grid grid-cols-2 gap-2 text-xs font-mono">
               <div className="rounded-xl bg-black/70 border border-white/10 p-2.5">
                 <div className="text-ozzy-dim/75">Trace = λ₁ + λ₂</div>
@@ -453,7 +461,7 @@ function EigenExplorerLabInner() {
             {eigen.type === "real" && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {eigen.dirs.map((d, idx) => {
-                  const snapDeg = Math.round(((Math.atan2(d.vy, d.vx) * 180) / Math.PI + 360) % 360);
+                  const snapDeg = (((Math.atan2(d.vy, d.vx) * 180) / Math.PI + 360) % 360);
                   return (
                     <button
                       key={idx}
@@ -467,6 +475,14 @@ function EigenExplorerLabInner() {
                 })}
               </div>
             )}
+            <div className="pt-2 border-t border-white/10">
+              <Link
+                href="/linear-algebra/markov-chains"
+                className="inline-flex items-center gap-1 text-xs font-mono text-ozzy-cyan hover:underline"
+              >
+                Explore Markov Chains &amp; Stationary Equilibrium <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>

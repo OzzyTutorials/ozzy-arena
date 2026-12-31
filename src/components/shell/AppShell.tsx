@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { createContext, Fragment, Suspense, useState } from "react";
 import { ExternalLink, Flame, Home, Sparkles } from "lucide-react";
 import { YOUTUBE_CHANNEL_URL } from "@/lib/catalog";
+
+export const EmbedPath = createContext<((path: string) => void) | null>(null);
 
 function EyebrowMasthead({ compact = false }: { compact?: boolean }) {
   return (
@@ -35,6 +37,16 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isEmbed = searchParams.get("embed") === "1";
+  const route = pathname + "?" + searchParams.toString();
+  const [activePath, setActivePath] = useState("");
+  const outsideCourse = (pathname.startsWith("/lab/") || pathname.startsWith("/drill/") || pathname === "/daily") &&
+    !["/lab/matrix-transformations", "/lab/rank-and-systems", "/drill/transformation-detective", "/drill/rank-nullity-arena"].includes(pathname);
+  const notice = outsideCourse && (
+    <aside className="mb-4 rounded-lg border border-white/20 p-3 text-sm">
+      Optional practice under review.{" "}
+      <Link className="text-ozzy-cyan underline" href={isEmbed ? "/linear-algebra?embed=1" : "/linear-algebra"}>Explore Linear Algebra</Link>
+    </aside>
+  );
 
   const fullUrlWithoutEmbed = (() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -46,18 +58,19 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   if (isEmbed) {
     return (
       <div className="min-h-screen ozzy-grid-bg flex flex-col">
-        <main className="flex-1 w-full max-w-6xl mx-auto px-3 py-3 sm:px-4 sm:py-4">
-          {children}
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-6xl mx-auto px-3 py-3 sm:px-4 sm:py-4">
+          {notice}
+            <EmbedPath.Provider value={setActivePath} key={route}>{children}</EmbedPath.Provider>
         </main>
         <footer className="border-t border-ozzy-cyan/15 bg-black/90 px-4 py-2 flex items-center justify-between text-xs text-ozzy-dim/80">
           <span className="font-display tracking-wider">@OzzyTutorials · Interactive Lab</span>
           <a
-            href={fullUrlWithoutEmbed}
+              href={activePath || fullUrlWithoutEmbed}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-ozzy-cyan hover:underline"
           >
-            Open Full Lab <ExternalLink className="w-3 h-3" />
+            Open full page <ExternalLink className="w-3 h-3" />
           </a>
         </footer>
       </div>
@@ -67,7 +80,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/", label: "Arena Home", icon: Home },
     { href: "/daily", label: "Daily Challenge", icon: Flame },
-    { href: "/lab/matrix-transformations", label: "Linear Algebra", icon: Sparkles },
+    { href: "/linear-algebra", label: "Linear Algebra", icon: Sparkles },
     { href: "/lab/bayes-base-rate", label: "Data Science", icon: Sparkles },
   ];
 
@@ -132,8 +145,9 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {children}
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {notice}
+          <Fragment key={route}>{children}</Fragment>
       </main>
 
       <footer className="border-t border-ozzy-cyan/15 bg-black/90 py-6 mt-8">
@@ -144,7 +158,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
             <em>&ldquo;Mathematics wasn&apos;t meant to be memorized—it was meant to be seen.&rdquo;</em>
           </div>
           <div className="flex items-center gap-4">
-            <span>Zero-login classroom &amp; interview labs</span>
+            <span>Independent practice · No login</span>
             <a
               href={YOUTUBE_CHANNEL_URL}
               target="_blank"
@@ -161,9 +175,14 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const isGuide = ["start","determinants","factorization","markov-chains","vector-spaces","bases","fundamental-subspaces","applications","inner-products","orthogonality","qr-factorization","least-squares","eigenvalues","spectral-theorem","svd","pca"].some(slug=>path==="/linear-algebra/"+slug) ||
+    path.startsWith("/linear-algebra/learn");
   return (
+    <>
+    <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-black focus:p-3">Skip to content</a>
     <Suspense
-      fallback={
+      fallback={isGuide ? <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl p-5">{children}</main> :
         <div className="min-h-screen ozzy-grid-bg text-white flex items-center justify-center font-display text-sm text-ozzy-dim">
           Loading Ozzy Tutorials Arena...
         </div>
@@ -171,6 +190,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     >
       <AppShellInner>{children}</AppShellInner>
     </Suspense>
+    </>
   );
 }
 

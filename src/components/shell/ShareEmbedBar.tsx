@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Code2, Link2, Maximize2, Minimize2, RotateCcw } from "lucide-react";
+import { useContext, useEffect, useState } from "react";
+import { EmbedPath } from "./AppShell";
+import { Check, Link2, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { SITE_URL } from "@/lib/site";
 
 interface ShareEmbedBarProps {
@@ -10,7 +11,7 @@ interface ShareEmbedBarProps {
   stageMode: boolean;
   onToggleStageMode: () => void;
   onReset?: () => void;
-  embedHeight?: number;
+  resetLabel?: string;
 }
 
 export function ShareEmbedBar({
@@ -18,45 +19,36 @@ export function ShareEmbedBar({
   stageMode,
   onToggleStageMode,
   onReset,
-  embedHeight = 680,
+  resetLabel = "Reset",
 }: ShareEmbedBarProps) {
-  const [copiedType, setCopiedType] = useState<"link" | "iframe" | null>(null);
+  const [copiedType, setCopiedType] = useState<"link" | null>(null);
+  const setPath = useContext(EmbedPath);
+  useEffect(() => {
+    setPath?.(statePath);
+    return () => setPath?.("");
+  }, [setPath, statePath]);
 
-  const buildFullUrl = (withEmbed: boolean) => {
+  const buildFullUrl = () => {
     const origin =
       typeof window !== "undefined" ? window.location.origin : SITE_URL;
     const url = new URL(statePath, origin);
-    if (withEmbed) {
-      url.searchParams.set("embed", "1");
-    } else {
-      url.searchParams.delete("embed");
-    }
+    url.searchParams.delete("embed");
     return url.toString();
   };
 
   const handleCopyLink = async () => {
-    const full = buildFullUrl(false);
+    const full = buildFullUrl();
     try {
       await navigator.clipboard.writeText(full);
       setCopiedType("link");
       setTimeout(() => setCopiedType(null), 2000);
     } catch {
       // Fallback for restricted iframe clipboards
-      window.prompt("Copy classroom link:", full);
+      window.prompt("Copy link:", full);
     }
   };
 
-  const handleCopyIframe = async () => {
-    const embedUrl = buildFullUrl(true);
-    const snippet = `<iframe src="${embedUrl}" width="100%" height="${embedHeight}" style="border:1px solid rgba(0,217,255,0.25);border-radius:12px;background:#000000;" allowfullscreen></iframe>`;
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopiedType("iframe");
-      setTimeout(() => setCopiedType(null), 2000);
-    } catch {
-      window.prompt("Copy Canvas LMS iframe embed:", snippet);
-    }
-  };
+
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -73,25 +65,7 @@ export function ShareEmbedBar({
         ) : (
           <>
             <Link2 className="w-3.5 h-3.5" />
-            Copy Classroom Link
-          </>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={handleCopyIframe}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-ozzy-dim hover:text-white hover:border-ozzy-cyan/40 transition-colors"
-      >
-        {copiedType === "iframe" ? (
-          <>
-            <Check className="w-3.5 h-3.5 text-ozzy-green" />
-            <span className="text-ozzy-green">Canvas Embed Copied!</span>
-          </>
-        ) : (
-          <>
-            <Code2 className="w-3.5 h-3.5" />
-            Copy Canvas &lt;iframe&gt;
+            Copy link
           </>
         )}
       </button>
@@ -104,7 +78,7 @@ export function ShareEmbedBar({
             ? "border-ozzy-green/50 bg-ozzy-green/15 text-ozzy-green"
             : "border-white/15 bg-white/5 text-ozzy-dim hover:text-white hover:border-white/30"
         }`}
-        title="Enlarge canvas and math formulas for classroom projection"
+        title="Enlarge diagrams and formulas for presentation"
       >
         {stageMode ? (
           <>
@@ -124,10 +98,10 @@ export function ShareEmbedBar({
           type="button"
           onClick={onReset}
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-ozzy-dim hover:text-white hover:border-white/30 transition-colors"
-          title="Reset to defaults"
+          title={resetLabel}
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          Reset
+          {resetLabel}
         </button>
       )}
     </div>

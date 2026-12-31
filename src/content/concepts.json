@@ -1,0 +1,299 @@
+[
+  {
+    "slug": "vectors",
+    "title": "What is a vector?",
+    "topic": "Vectors and displacement",
+    "objective": "Distinguish a displacement from the final position.",
+    "prior": "Ordered pairs and subtraction",
+    "definition": "A vector in the plane is an ordered pair of components. As a displacement it describes a change of position. Moving the start of an arrow without changing its length or direction leaves the displacement unchanged.",
+    "example": "A robot starts at (1, 2) and finishes at (5, 1). Which command takes it there?",
+    "steps": [
+      "Subtract the start from the finish. The horizontal change is 5 − 1 = 4 and the vertical change is 1 − 2 = −1.",
+      "The displacement is (4, −1). Check that (1, 2) + (4, −1) = (5, 1).",
+      "Start at (0, 0) instead. The same command now ends at (4, −1). The coordinates of the endpoint equal the components of the arrow only when it starts at the origin."
+    ],
+    "application": "A sprite moves by (4, −1) each frame. After three frames its total displacement is (12, −3), independent of its starting position.",
+    "question": "A point moves from (−2, 3) to (1, 1). What is its displacement?",
+    "correct": 1,
+    "options": [
+      [
+        "(1, 1)",
+        "That is the endpoint. Subtract the initial position."
+      ],
+      [
+        "(3, −2)",
+        "The horizontal change is 1 − (−2) = 3. The vertical change is 1 − 3 = −2."
+      ],
+      [
+        "(−3, 2)",
+        "This returns from the finish to the start. Reverse the subtraction."
+      ]
+    ],
+    "transfer": "A second robot starts at (3, 0) and makes the same move as in the check. Where does it finish?",
+    "solution": "Add (3, −2) to (3, 0) to obtain (6, −2)."
+  },
+  {
+    "slug": "span",
+    "title": "Which targets are in the span?",
+    "topic": "Span and linear combinations",
+    "objective": "Reach a target and explain when two directions collapse to one.",
+    "prior": "Vector addition and scaling",
+    "definition": "The real span of u and v consists of all combinations su + tv with real s and t. With u and v as columns of A, reaching b means solving Ax = b for the coefficient vector x = (s, t).",
+    "example": "Can u = (1, 2) and v = (2, −1) reach b = (4, 3)?",
+    "steps": [
+      "Matching coordinates gives s + 2t = 4 and 2s − t = 3. Double the first equation and subtract the second. Then 5t = 5.",
+      "So t = 1 and s = 2. Check that 2(1, 2) + (2, −1) = (4, 3). The determinant is −5, so these directions span the plane.",
+      "Replace v with (2, 4). Every combination is now (s + 2t)u. Its second coordinate is twice its first, ruling out (4, 3)."
+    ],
+    "application": "Adding a second actuator parallel to the first may increase the distance a robot can travel in one step. It adds no independent direction.",
+    "question": "Which target is outside the real span of (2, 1) and (−4, −2)?",
+    "correct": 2,
+    "options": [
+      [
+        "(0, 0)",
+        "Zero coefficients always reach the origin."
+      ],
+      [
+        "(1, 1/2)",
+        "Half the first vector reaches this target."
+      ],
+      [
+        "(1, 2)",
+        "Every reachable point satisfies y = x/2. This point violates that equation."
+      ]
+    ],
+    "transfer": "With integer coefficients, can (2, 0) and (0, 2) reach (1, 1)?",
+    "solution": "No. Both coordinates would be even integers. Over the reals, coefficients 1/2 and 1/2 work."
+  },
+  {
+    "slug": "elimination",
+    "title": "How does Gaussian elimination work?",
+    "topic": "Gaussian elimination",
+    "objective": "Eliminate a variable, solve by substitution and distinguish REF from RREF.",
+    "prior": "Linear equations",
+    "definition": "Elementary operations swap equations, multiply a row by a nonzero number or add a multiple of another row. Each has an inverse, so applying it to the whole augmented matrix preserves the solution set.",
+    "example": "Solve x + 2y = 7 and 2x + 5y = 16 by eliminating x.",
+    "steps": [
+      "Subtract twice row one from row two. The result is (5 − 4)y = 16 − 14, so y = 2.",
+      "Substitute into x + 2y = 7 to get x = 3. The original second equation checks out since 6 + 10 = 16.",
+      "This triangular system is in row echelon form (REF). For reduced row echelon form (RREF), subtract twice row two from row one. Both pivots are now 1 with zeros elsewhere in their columns."
+    ],
+    "application": "A calibration problem can combine readings with different weights. Eliminating one unknown lets you determine another without guessing either.",
+    "question": "If you double the augmented row [1, −3 ∣ 4], which row preserves its equation?",
+    "correct": 0,
+    "options": [
+      [
+        "[2, −6 ∣ 8]",
+        "Every entry doubles. Division by two recovers the original equation."
+      ],
+      [
+        "[2, −6 ∣ 4]",
+        "The constant must also double."
+      ],
+      [
+        "[2, −3 ∣ 8]",
+        "The coefficient of the second variable must scale too."
+      ]
+    ],
+    "transfer": "Replace 16 with 17 in the original problem. Which pivot changes?",
+    "solution": "The coefficient pivots stay fixed. The second equation after elimination becomes y = 3 and substitution gives x = 1."
+  },
+  {
+    "slug": "free-variables",
+    "title": "When does a system have infinitely many solutions?",
+    "topic": "Pivots and free variables",
+    "objective": "Separate a free variable from a contradiction using the augmented column.",
+    "prior": "Row echelon form",
+    "definition": "In a consistent system, a variable whose column has no pivot is free. With n variables and coefficient rank r, there are n − r free parameters. A pivot in the augmented column means the system is inconsistent.",
+    "example": "Compare x + 3y = 6 with 2x + 6y = 12. What if the last constant becomes 13?",
+    "steps": [
+      "Subtract twice the first row from the second. With 12, the new row is [0, 0 ∣ 0]. It imposes no further constraint.",
+      "Only x has a pivot. Let y = t. Then (x, y) = (6 − 3t, t) for every real t. Each pair satisfies both equations.",
+      "With 13, the new row becomes [0, 0 ∣ 1]. This asserts 0 = 1. The coefficient rank remains 1, but the augmented rank rises to 2. No solution exists."
+    ],
+    "application": "A redundant sensor can confirm a reading without adding information. A conflicting copy can make exact reconstruction impossible.",
+    "question": "A consistent system has four unknowns and coefficient rank two. How many free variables are there?",
+    "correct": 1,
+    "options": [
+      [
+        "Zero",
+        "Consistency guarantees existence. There may be many solutions."
+      ],
+      [
+        "Two",
+        "Four variable columns and two pivots leave two nonpivot columns."
+      ],
+      [
+        "Four",
+        "Each pivot constrains a variable. Count the columns left over."
+      ]
+    ],
+    "transfer": "Can the homogeneous system Ax = 0 be inconsistent? Give a witness.",
+    "solution": "No. The zero vector always satisfies every homogeneous equation."
+  },
+  {
+    "slug": "reconstruction",
+    "title": "Can three measurements reveal a hidden object?",
+    "topic": "Scanner reconstruction",
+    "objective": "Distinguish independent measurements from redundant and conflicting data.",
+    "prior": "Linear systems and rank",
+    "definition": "In this simplified model each sensor adds two of three unknown real values. Each reading gives a row of an augmented system. Recovery is unique when the system is consistent and all three variable columns have pivots.",
+    "example": "A scanner reports x + y = 9, y + z = 6 and x + z = 7. Recover the three values.",
+    "steps": [
+      "Add the first and third readings and subtract the second. The y and z terms cancel, leaving 2x = 9 + 7 − 6 = 10.",
+      "Thus x = 5, y = 4 and z = 2. The three sums are 9, 6 and 7. Each step determined one value uniquely.",
+      "Remove the third reading. Then (9 − t, t, 6 − t) works for every real t. Repeating the first reading adds no pivot."
+    ],
+    "application": "If a fourth reading says x + y = 9.1, the exact equations conflict. With equal weights, the fitted sum 9.05 minimizes the two squared errors. Both other sums can still be matched.",
+    "question": "Only the third reading changes from 7 to 8. What happens?",
+    "correct": 2,
+    "options": [
+      [
+        "No exact solution",
+        "The three coefficient rows are still independent. Changing a constant need not cause a contradiction."
+      ],
+      [
+        "The recovered values stay the same",
+        "The original values give x + z = 7, which misses the new measurement."
+      ],
+      [
+        "A unique but different triple fits",
+        "Cancellation gives 2x = 11. The new solution is (5.5, 3.5, 2.5)."
+      ]
+    ],
+    "transfer": "Instead, add a fourth reading x + y = 10 to the original three. Can all four hold?",
+    "solution": "No. Subtracting the first reading from the fourth gives 0 = 1."
+  },
+  {
+    "slug": "matrix-multiplication",
+    "title": "How does matrix multiplication combine features?",
+    "topic": "Matrix multiplication",
+    "objective": "Check dimensions and compute a product by rows and by columns.",
+    "prior": "Dot products and arrays",
+    "definition": "For A of size m × n and B of size n × p, the product AB has size m × p. Entry (i, j) is row i of A dotted with column j of B. The inner dimensions match because each feature needs one weight.",
+    "example": "Two samples are the rows of A = [[2, 1, 0], [1, 3, 2]]. The score weights form the column w = (1, −1, 2). Find Aw.",
+    "steps": [
+      "A has three columns and w has three entries. The result is a column with two entries, one per sample.",
+      "The first score is 2 − 1 + 0 = 1. The second is 1 − 3 + 4 = 2. Thus Aw = (1, 2).",
+      "Read the same result by columns. Add (2, 1), the negative of (1, 3) and twice (0, 2). The two scores agree with the row calculation."
+    ],
+    "application": "In a linear prediction model, a batch of samples can share one weight vector. Putting two weight vectors side by side produces a separate score column for each model.",
+    "question": "What shape results from multiplying a 2 × 3 matrix by a 3 × 4 matrix?",
+    "correct": 0,
+    "options": [
+      [
+        "2 × 4",
+        "Two rows meet four columns. Each dot product uses three terms."
+      ],
+      [
+        "3 × 3",
+        "The inner dimensions count terms in a dot product. They disappear from the output shape."
+      ],
+      [
+        "4 × 2",
+        "The product keeps the row count of the left factor and the column count of the right factor."
+      ]
+    ],
+    "transfer": "Raise the third weight from 2 to 3. What changes?",
+    "solution": "The score vector increases by the third column (0, 2), giving (1, 4)."
+  },
+  {
+    "slug": "transpose",
+    "title": "Why does transpose reverse a product?",
+    "topic": "Matrix transpose",
+    "objective": "Track an entry through a transpose and justify the reversed factor order.",
+    "prior": "Matrix multiplication",
+    "definition": "Transposing a matrix swaps its row and column indices. If A has size m × n, its transpose Aᵀ has size n × m. In a product, the identity is (AB)ᵀ = BᵀAᵀ.",
+    "example": "Take A = [[1, 2, 0], [0, 1, 3]] and the column B = (2, −1, 1). Find (AB)ᵀ.",
+    "steps": [
+      "The dot products are 2 − 2 + 0 = 0 and 0 − 1 + 3 = 2. AB is a column, so (AB)ᵀ is the row [0, 2].",
+      "Bᵀ is 1 × 3 and Aᵀ is 3 × 2. Their product is 1 × 2. Writing Aᵀ first would give incompatible inner dimensions.",
+      "In general entry (i, j) of (AB)ᵀ is row j of A dotted with column i of B. That same sum appears in row i of Bᵀ times column j of Aᵀ."
+    ],
+    "application": "Transposing a sample-by-feature table turns each feature into a row across samples. The values stay attached to their original sample and feature.",
+    "question": "Where does the entry at row 2, column 3 of A appear in Aᵀ?",
+    "correct": 2,
+    "options": [
+      [
+        "Row 2, column 3",
+        "The transpose has only two columns. Swap the indices."
+      ],
+      [
+        "Row 1, column 2",
+        "Transpose exchanges indices without reversing their numerical order."
+      ],
+      [
+        "Row 3, column 2",
+        "The original column index becomes the new row index."
+      ]
+    ],
+    "transfer": "If X has size 5 × 2, what is the shape of XᵀX?",
+    "solution": "The factors are 2 × 5 and 5 × 2. Their product has size 2 × 2."
+  },
+  {
+    "slug": "composition",
+    "title": "Why does transformation order matter?",
+    "topic": "Transformation composition",
+    "objective": "Trace a column vector through two maps and test whether the maps commute.",
+    "prior": "Matrix products and basis vectors",
+    "definition": "For column vectors, applying A first and B second gives B(Ax) = (BA)x. The maps commute if AB = BA. One input with different outputs disproves equality. Agreement on a basis proves it.",
+    "example": "Let A turn the plane 90 degrees counterclockwise and B send (x, y) to (x + y, y). Track (1, 0) through both orders.",
+    "steps": [
+      "A sends (1, 0) to (0, 1). B then sends (0, 1) to (1, 1). This gives BA acting on the first basis vector.",
+      "B leaves (1, 0) fixed. A then gives (0, 1). The first columns differ, so AB and BA are different.",
+      "Both orders send the origin to the origin. Testing only that point would have hidden the difference. To prove equality in the plane, check both standard basis vectors."
+    ],
+    "application": "A graphics pipeline that rotates a sprite before a shear can place its vertices at different points from a pipeline that shears first.",
+    "question": "Which product applies B first and A second to x?",
+    "correct": 1,
+    "options": [
+      [
+        "BAx",
+        "The matrix next to x acts first, so this starts with A."
+      ],
+      [
+        "ABx",
+        "Associativity gives A(Bx), with B acting first."
+      ],
+      [
+        "(A + B)x",
+        "This adds the two images of the same input. It does not feed one output into the next map."
+      ]
+    ],
+    "transfer": "What is BA applied to (0, 1)?",
+    "solution": "A sends (0, 1) to (−1, 0). B leaves that result fixed."
+  },
+  {
+    "slug": "inverses",
+    "title": "When can a matrix transformation be undone?",
+    "topic": "Matrix inverses",
+    "objective": "Recover an input, check a proposed inverse and identify a collision.",
+    "prior": "Matrix products and elimination",
+    "definition": "A square matrix A is invertible if some matrix C satisfies AC = CA = I. For a 2 × 2 matrix with rows (a, b) and (c, d), this happens exactly when ad − bc is nonzero.",
+    "example": "The map A has rows (2, 1) and (1, 2). If Ax = (5, 4), recover x.",
+    "steps": [
+      "The determinant is 4 − 1 = 3. The inverse has rows (2, −1) and (−1, 2), each divided by 3.",
+      "Multiplying the inverse by (5, 4) gives ((10 − 4)/3, (−5 + 8)/3) = (2, 1). Applying A to (2, 1) gives (5, 4).",
+      "To verify all inputs, multiply A by the proposed inverse in both orders. Each product has diagonal entries 3/3 and off-diagonal entries 0/3, giving the identity."
+    ],
+    "application": "A projection that erases a coordinate sends different points to the same output. A reconstruction algorithm needs extra information to distinguish these originals.",
+    "question": "Which pair proves that P(x, y) = (x, 0) has no inverse?",
+    "correct": 0,
+    "options": [
+      [
+        "(1, 2) and (1, 3)",
+        "These inputs differ but both map to (1, 0). No function can recover both from this output."
+      ],
+      [
+        "(1, 2) and (2, 1)",
+        "The first coordinates differ, so the outputs differ."
+      ],
+      [
+        "(1, 2) and (1, 2)",
+        "Repeating one input cannot demonstrate loss of information."
+      ]
+    ],
+    "transfer": "Does a tiny nonzero determinant alone prove high relative sensitivity?",
+    "solution": "No. A small positive multiple of the identity has determinant equal to the square of the scale, but its infinity-norm condition number is 1."
+  }
+]

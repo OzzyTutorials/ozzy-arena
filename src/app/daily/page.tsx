@@ -17,6 +17,8 @@ import { YOUTUBE_CHANNEL_URL } from "@/lib/catalog";
 import { SITE_DISPLAY } from "@/lib/site";
 import { createRng, getUtcDateKey } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
+import { dailyScore } from "@/lib/grading";
+import { readDecimal } from "@/lib/classroom";
 import { OZZY_COLORS } from "@/lib/theme";
 
 interface DailyPuzzle {
@@ -202,26 +204,24 @@ function DailyChallengeInner() {
 
   const submitR1 = (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number(r1Input);
-    const err = Number.isFinite(val) ? Math.abs(val - puzzle.r1.answer) : 99;
-    const pts = err < 0.05 ? 100 : Math.max(0, Math.round(100 - err * 25));
+    const val = readDecimal(r1Input);
+    if (val === null) return;
+    const pts = dailyScore("exact", val, puzzle.r1.answer);
     setScores([pts, 0, 0]);
     setStep(2);
   };
 
   const submitR2 = () => {
-    const err = Math.abs(r2Slider - puzzle.r2.exactPct);
-    const pts = Math.max(0, Math.round(100 - err * 2.5));
+    const pts = dailyScore("estimate", r2Slider, puzzle.r2.exactPct);
     setScores((prev) => [prev[0], pts, 0]);
     setStep(3);
   };
 
   const submitR3 = (e: React.FormEvent) => {
     e.preventDefault();
-    const val = Number(r3Input);
-    const err = Number.isFinite(val) ? Math.abs(val - puzzle.r3.answer) : 99;
-    const relErr = puzzle.r3.answer !== 0 ? err / Math.abs(puzzle.r3.answer) : err;
-    const pts = err < 0.5 ? 100 : Math.max(0, Math.round(100 - relErr * 100));
+    const val = readDecimal(r3Input);
+    if (val === null) return;
+    const pts = dailyScore(puzzle.r3.topic.startsWith("DS-1") ? "se" : "exact", val, puzzle.r3.answer);
     const finalScores: [number, number, number] = [scores[0], scores[1], pts];
     setScores(finalScores);
     recordDailyResult(dateKey, finalScores);
@@ -353,12 +353,13 @@ function DailyChallengeInner() {
               <div className="rounded-xl bg-black/80 border border-white/10 p-3">
                 <MathTex tex={puzzle.r1.tex} display />
               </div>
-              <form onSubmit={submitR1} className="flex items-center gap-3">
+              <form onSubmit={submitR1} className="flex flex-wrap items-center gap-3">
                 <input
-                  type="number"
+                type="number" aria-label="Exact round one answer"
                   step="any"
                   required
                   value={r1Input}
+                  aria-invalid={!!r1Input && readDecimal(r1Input) === null}
                   onChange={(e) => setR1Input(e.target.value)}
                   placeholder={puzzle.r1.placeholder}
                   className="w-36 rounded-lg bg-black border border-ozzy-cyan/40 px-3 py-2 font-mono text-sm text-white tabular-nums"
@@ -369,6 +370,7 @@ function DailyChallengeInner() {
                 >
                   Lock In Round 1 →
                 </button>
+                {r1Input && readDecimal(r1Input) === null && <p role="alert">Check the number or use fewer digits.</p>}
               </form>
             </div>
             {puzzle.r1.matrix && <div className="sm:col-span-5">{renderMiniGrid()}</div>}
@@ -391,7 +393,7 @@ function DailyChallengeInner() {
               <span className="text-ozzy-green text-xl font-bold tabular-nums">{r2Slider}%</span>
             </div>
             <input
-              type="range"
+              type="range" aria-label="Posterior estimate in whole percent"
               min={0}
               max={100}
               step={1}
@@ -422,12 +424,14 @@ function DailyChallengeInner() {
           <div className="rounded-xl bg-black/80 border border-white/10 p-3">
             <MathTex tex={puzzle.r3.tex} display />
           </div>
-          <form onSubmit={submitR3} className="flex items-center gap-3">
+          <p className="text-ozzy-dim">{puzzle.r3.topic.startsWith("DS-1") ? "Round to two decimal places or enter more precision." : "Enter the exact number."}</p>
+          <form onSubmit={submitR3} className="flex flex-wrap items-center gap-3">
             <input
-              type="number"
+                type="number" aria-label="Round three answer"
               step="any"
               required
               value={r3Input}
+              aria-invalid={!!r3Input && readDecimal(r3Input) === null}
               onChange={(e) => setR3Input(e.target.value)}
               placeholder={puzzle.r3.placeholder}
               className="w-36 rounded-lg bg-black border border-ozzy-cyan/40 px-3 py-2 font-mono text-sm text-white tabular-nums"
@@ -439,6 +443,7 @@ function DailyChallengeInner() {
             >
               Finish Daily Challenge →
             </button>
+            {r3Input && readDecimal(r3Input) === null && <p role="alert">Check the number or use fewer digits.</p>}
           </form>
         </div>
       )}

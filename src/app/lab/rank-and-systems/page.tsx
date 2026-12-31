@@ -7,6 +7,9 @@ import { ArrowRight, Grid3X3, Layers } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { OZZY_COLORS } from "@/lib/theme";
+import { classroomPath, lessonLink, readNumbers } from "@/lib/classroom";
+import { equationView, texNumber, reduceSystem } from "@/lib/linear";
+import { NumberEntry } from "@/components/math/NumberEntry";
 
 interface System2x2 {
   a11: number;
@@ -35,119 +38,46 @@ const PRESETS_2X2: { id: string; label: string; sys: System2x2 }[] = [
   },
 ];
 
-function fmt(n: number): string {
-  const c = Math.abs(n) < 1e-7 ? 0 : n;
-  return Number.isInteger(c) ? String(c) : c.toFixed(2);
-}
+const defaultRows = [[1,2,-1,3], [2,4,-2,6], [0,1,1,2]];
 
-function parseSystem2x2(aRaw: string | null, bRaw: string | null): System2x2 {
-  const def = PRESETS_2X2[0].sys;
-  const aParts = aRaw ? aRaw.split(",").map(Number) : [];
-  const bParts = bRaw ? bRaw.split(",").map(Number) : [];
-  if (
-    aParts.length === 4 &&
-    aParts.every(Number.isFinite) &&
-    bParts.length === 2 &&
-    bParts.every(Number.isFinite)
-  ) {
-    return {
-      a11: aParts[0],
-      a12: aParts[1],
-      a21: aParts[2],
-      a22: aParts[3],
-      b1: bParts[0],
-      b2: bParts[1],
-    };
-  }
-  return def;
-}
-
-// Exact floating-point RREF for 3x4 augmented matrix [A | b]
-function computeRref3x4(augInput: number[][]) {
-  const M = augInput.map((row) => [...row]);
-  const rows = 3;
-  const cols = 4;
-  const pivotCols: number[] = [];
-  let r = 0;
-
-  for (let c = 0; c < 3 && r < rows; c++) {
-    let pivotRow = r;
-    for (let i = r + 1; i < rows; i++) {
-      if (Math.abs(M[i][c]) > Math.abs(M[pivotRow][c])) pivotRow = i;
-    }
-    if (Math.abs(M[pivotRow][c]) < 1e-9) continue;
-    [M[r], M[pivotRow]] = [M[pivotRow], M[r]];
-    const pv = M[r][c];
-    for (let j = c; j < cols; j++) M[r][j] /= pv;
-    for (let i = 0; i < rows; i++) {
-      if (i !== r && Math.abs(M[i][c]) > 1e-9) {
-        const f = M[i][c];
-        for (let j = c; j < cols; j++) M[i][j] -= f * M[r][j];
-      }
-    }
-    pivotCols.push(c);
-    r++;
-  }
-
-  let inconsistent = false;
-  for (let i = 0; i < rows; i++) {
-    const allZeroA = Math.abs(M[i][0]) < 1e-7 && Math.abs(M[i][1]) < 1e-7 && Math.abs(M[i][2]) < 1e-7;
-    if (allZeroA && Math.abs(M[i][3]) > 1e-6) inconsistent = true;
-  }
-
-  const rank = pivotCols.length;
-  const nullity = 3 - rank;
-  const solutionType: "0" | "1" | "∞" = inconsistent ? "0" : rank === 3 ? "1" : "∞";
-  return { rref: M, pivotCols, rank, nullity, solutionType };
+function Elimination({ result }: { result: ReturnType<typeof reduceSystem> }) {
+  return (
+    <div className="space-y-2 text-ozzy-dim">
+      <p className="break-words font-mono text-white" role="status">{result.description}</p>
+      <details>
+        <summary className="cursor-pointer text-ozzy-cyan">Trace the row operations</summary>
+        <ol className="ml-6 list-decimal break-words font-mono">
+          {result.steps.map((step,i) => <li key={i}>{step}</li>)}
+        </ol>
+        {!result.steps.length && <p>Already in reduced form.</p>}
+        <pre className="overflow-auto py-2">{result.rref.map(row =>
+          row.slice(0,-1).join("   ") + "  |  " + row[row.length-1]).join("\n")}</pre>
+      </details>
+    </div>
+  );
 }
 
 function RankAndSystemsLabInner() {
   const searchParams = useSearchParams();
-  const initialSys = useMemo(
-    () => parseSystem2x2(searchParams.get("a"), searchParams.get("b")),
-    [searchParams]
-  );
-
-  const [mode, setMode] = useState<"2d" | "3d">("2d");
-  const [sys, setSys] = useState<System2x2>(initialSys);
-  const [stageMode, setStageMode] = useState(false);
+  const a = readNumbers(searchParams.get("a"), 4, 1e6);
+  const b = readNumbers(searchParams.get("b"), 2, 1e6);
+  const rows = readNumbers(searchParams.get("rows"), 12, 1e6);
+  const invalidLink = ((searchParams.has("a") || searchParams.has("b")) && !(a && b))
+    || (searchParams.has("rows") && !rows);
+  const [mode, setMode] = useState<"2d" | "3d">(searchParams.get("mode") === "3d" ? "3d" : "2d");
+  const [sys, setSys] = useState<System2x2>(a && b
+    ? { a11:a[0], a12:a[1], a21:a[2], a22:a[3], b1:b[0], b2:b[1] } : PRESETS_2X2[0].sys);
+  const [stageMode, setStageMode] = useState(searchParams.get("stage") === "1");
   const [dragging, setDragging] = useState<"a1" | "a2" | "b" | null>(null);
-  const [mat3, setMat3] = useState<number[][]>([
-    [1, 2, -1, 3],
-    [2, 4, -2, 6],
-    [0, 1, 1, 2],
-  ]);
+  const [mat3, setMat3] = useState(rows ? [rows.slice(0,4),rows.slice(4,8),rows.slice(8)] : defaultRows);
 
   const colSvgRef = useRef<SVGSVGElement | null>(null);
 
-  // Analyze 2x2 system
-  const det = sys.a11 * sys.a22 - sys.a12 * sys.a21;
-  const isZeroMat =
-    Math.abs(sys.a11) < 1e-6 &&
-    Math.abs(sys.a12) < 1e-6 &&
-    Math.abs(sys.a21) < 1e-6 &&
-    Math.abs(sys.a22) < 1e-6;
-  const rank = Math.abs(det) > 0.02 ? 2 : isZeroMat ? 0 : 1;
-  const nullity = 2 - rank;
-
-  // Check reachability of b
-  let solType: "0" | "1" | "∞" = "1";
-  let xSol: { x1: number; x2: number } | null = null;
-  if (rank === 2) {
-    solType = "1";
-    xSol = {
-      x1: (sys.b1 * sys.a22 - sys.a12 * sys.b2) / det,
-      x2: (sys.a11 * sys.b2 - sys.b1 * sys.a21) / det,
-    };
-  } else if (rank === 0) {
-    solType = Math.hypot(sys.b1, sys.b2) < 0.05 ? "∞" : "0";
-  } else {
-    // Check if b is parallel to non-zero column
-    const refX = Math.hypot(sys.a11, sys.a21) > 0.02 ? sys.a11 : sys.a12;
-    const refY = Math.hypot(sys.a11, sys.a21) > 0.02 ? sys.a21 : sys.a22;
-    const cross = refX * sys.b2 - refY * sys.b1;
-    solType = Math.abs(cross) < 0.15 ? "∞" : "0";
-  }
+  const result = useMemo(() => reduceSystem([
+    [sys.a11,sys.a12,sys.b1], [sys.a21,sys.a22,sys.b2]
+  ]), [sys]);
+  const {rank, nullity, solutionType: solType, solution} = result;
+  const xSol = solution ? { x1: solution[0], x2: solution[1] } : null;
 
   // Coordinate helpers for 2D SVGs
   const SIZE = 420;
@@ -159,9 +89,11 @@ function RankAndSystemsLabInner() {
 
   const handleColPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging || !colSvgRef.current) return;
-    const rect = colSvgRef.current.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
+    const ctm = colSvgRef.current.getScreenCTM();
+    if (!ctm) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+    const nx = pt.x / SIZE;
+    const ny = pt.y / SIZE;
     const snap = (v: number) => Math.max(-4, Math.min(4, Math.round(v * 2) / 2));
     const mx = snap(nx * 2 * R - R);
     const my = snap(R - ny * 2 * R);
@@ -172,21 +104,16 @@ function RankAndSystemsLabInner() {
 
   // Compute row line endpoints for ax + by = c inside [-R, R]^2
   const getLineSegment = (a: number, b: number, c: number) => {
-    if (Math.abs(b) > 1e-6) {
-      return {
-        p1: toSvg(-R, (c - a * -R) / b),
-        p2: toSvg(R, (c - a * R) / b),
-      };
+    if (Math.abs(b) >= Math.abs(a) && b !== 0) {
+      return { p1: toSvg(-R, (c + a*R)/b), p2: toSvg(R, (c - a*R)/b) };
     }
-    if (Math.abs(a) > 1e-6) {
-      const xv = c / a;
-      return { p1: toSvg(xv, -R), p2: toSvg(xv, R) };
-    }
+    if (a !== 0) return { p1: toSvg((c + b*R)/a, -R), p2: toSvg((c - b*R)/a, R) };
     return null;
   };
 
-  const row1Seg = getLineSegment(sys.a11, sys.a12, sys.b1);
-  const row2Seg = getLineSegment(sys.a21, sys.a22, sys.b2);
+  const rowViews = [equationView(sys.a11, sys.a12, sys.b1, R), equationView(sys.a21, sys.a22, sys.b2, R)];
+  const row1Seg = rowViews[0] === "line" && getLineSegment(sys.a11, sys.a12, sys.b1);
+  const row2Seg = rowViews[1] === "line" && getLineSegment(sys.a21, sys.a22, sys.b2);
   const oSvg = toSvg(0, 0);
   const a1Svg = toSvg(sys.a11, sys.a21);
   const a2Svg = toSvg(sys.a12, sys.a22);
@@ -195,40 +122,50 @@ function RankAndSystemsLabInner() {
   // Span line when rank === 1
   const spanSeg = (() => {
     if (rank !== 1) return null;
-    const vx = Math.hypot(sys.a11, sys.a21) > 0.02 ? sys.a11 : sys.a12;
-    const vy = Math.hypot(sys.a11, sys.a21) > 0.02 ? sys.a21 : sys.a22;
+    const vx = Math.hypot(sys.a11, sys.a21) > 0 ? sys.a11 : sys.a12;
+    const vy = Math.hypot(sys.a11, sys.a21) > 0 ? sys.a21 : sys.a22;
     const len = Math.hypot(vx, vy) || 1;
     const ux = (vx / len) * 7;
     const uy = (vy / len) * 7;
     return { p1: toSvg(-ux, -uy), p2: toSvg(ux, uy) };
   })();
 
-  const rref3 = useMemo(() => computeRref3x4(mat3), [mat3]);
-
-  const statePath = `/lab/rank-and-systems?a=${fmt(sys.a11)},${fmt(sys.a12)},${fmt(sys.a21)},${fmt(
-    sys.a22
-  )}&b=${fmt(sys.b1)},${fmt(sys.b2)}`;
-
-  const sysTex = `\\begin{bmatrix} ${fmt(sys.a11)} & ${fmt(sys.a12)} \\\\ ${fmt(sys.a21)} & ${fmt(
-    sys.a22
-  )} \\end{bmatrix} \\begin{bmatrix} x_1 \\\\ x_2 \\end{bmatrix} = \\begin{bmatrix} ${fmt(
-    sys.b1
-  )} \\\\ ${fmt(sys.b2)} \\end{bmatrix}`;
+  const rref3 = useMemo(() => reduceSystem(mat3), [mat3]);
+  const { a11,a12,a21,a22,b1,b2 } = sys;
+  const query = new URLSearchParams({
+    a: [a11,a12,a21,a22].join(","), b: [b1,b2].join(","), mode, rows: mat3.flat().join(",")
+  });
+  const lesson = searchParams.get("lesson");
+  const back = lessonLink(lesson, stageMode, searchParams.get("embed") === "1");
+  if (back && lesson) query.set("lesson",lesson);
+  if (stageMode) query.set("stage","1");
+  const statePath = "/lab/rank-and-systems?" + query;
+  const teachingRows = mode==="2d" ? [[a11,a12,b1],[a21,a22,b2]] : mat3;
+  const workshopPath = teachingRows.flat().every(x=>String(x).length<=16 && !/e/i.test(String(x)))
+    ? "/linear-algebra/systems?matrix="+encodeURIComponent(teachingRows.map(r=>r.join(",")).join(";"))+(stageMode?"&stage=1":"")
+    : null;
+  const offscreen = [...Object.values(sys), ...(solution ?? []),
+    ...(xSol ? [xSol.x1*a11,xSol.x1*a21] : [])].some(v => Math.abs(v) > R);
+  const sysTex = `\\begin{bmatrix} ${texNumber(a11)} & ${texNumber(a12)} \\\\ ${texNumber(a21)} & ${texNumber(a22)} \\end{bmatrix}
+    \\begin{bmatrix} x_1 \\\\ x_2 \\end{bmatrix} = \\begin{bmatrix} ${texNumber(b1)} \\\\ ${texNumber(b2)} \\end{bmatrix}`;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-stage={stageMode}>
+      {back && <Link href={back.href} className="inline-block text-ozzy-cyan underline">← Back to {back.title}</Link>}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-ozzy-cyan mb-1">
             <span>LA-2 · INTERACTIVE VISUAL LAB</span>
             <span className="text-ozzy-dim/50">|</span>
             <Link
-              href="/drill/rank-nullity-arena"
+              href={classroomPath("/drill/rank-nullity-arena?from=" + encodeURIComponent(query.toString()) + (stageMode ? "&stage=1" : ""), searchParams.get("embed") === "1")}
               className="text-ozzy-green hover:underline inline-flex items-center gap-1"
             >
               Switch to Rank-Nullity Drill <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
+          {workshopPath && <Link className="inline-block my-2 text-ozzy-cyan underline"
+            href={classroomPath(workshopPath,searchParams.get("embed")==="1")}>Reduce this system step by step →</Link>}
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             Linear Systems, Column Space &amp; Rank Collapse
           </h1>
@@ -237,11 +174,12 @@ function RankAndSystemsLabInner() {
           statePath={statePath}
           stageMode={stageMode}
           onToggleStageMode={() => setStageMode((v) => !v)}
-          onReset={() => setSys(PRESETS_2X2[0].sys)}
+            onReset={() => { setSys(PRESETS_2X2[0].sys); setMat3(defaultRows); setMode("2d"); }}
         />
       </div>
 
-      {/* Mode Switcher */}
+      {invalidLink && <p role="alert">Some link values were invalid. Default values were used for those entries.</p>}
+      <p className="text-ozzy-dim">Predict the solution count first. Is b in the span of the columns? How many free variables remain?</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-xl bg-white/5 border border-white/10 p-1">
           <button
@@ -282,7 +220,20 @@ function RankAndSystemsLabInner() {
 
       {mode === "2d" ? (
         <div className="space-y-5">
-          {/* Synchronized Dual Canvases */}
+          <div className="ozzy-panel rounded-2xl p-4 space-y-3">
+            <div className="grid grid-cols-3 gap-3">
+              {(["a11","a12","b1","a21","a22","b2"] as const).map(key =>
+                <NumberEntry key={key} label={key} value={sys[key]}
+                  onValue={value => setSys(prev => ({ ...prev, [key]:value }))} />)}
+            </div>
+            <Elimination result={result} />
+            {offscreen && <p className="text-ozzy-coral">The plots show −5 to 5. Some vectors or the intersection extend outside this window. Use the exact result above.</p>}
+            {rowViews.map((view,i) => view !== "line" && <p key={i}>
+              Row {i+1} {view === "plane" ? "holds for every point in the plane (0 = 0)." :
+                view === "empty" ? "is a contradiction. No point satisfies it." :
+                "has a line entirely outside the displayed window."}
+            </p>)}
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Column Picture */}
             <div className="ozzy-panel rounded-2xl p-4 space-y-3">
@@ -298,6 +249,8 @@ function RankAndSystemsLabInner() {
                   viewBox={`0 0 ${SIZE} ${SIZE}`}
                   className="w-full h-full cursor-crosshair"
                   onPointerMove={handleColPointerMove}
+                  aria-label="Column vectors and target b" role="img"
+                  onPointerCancel={() => setDragging(null)}
                   onPointerUp={() => setDragging(null)}
                   onPointerLeave={() => setDragging(null)}
                 >
@@ -486,7 +439,7 @@ function RankAndSystemsLabInner() {
             <div className="ozzy-panel rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-display font-semibold text-white">
-                  Row Picture: Intersecting Lines in (x₁, x₂)
+                  Row picture in (x₁, x₂)
                 </span>
                 <span
                   className={`font-mono font-semibold ${
@@ -497,7 +450,7 @@ function RankAndSystemsLabInner() {
                 </span>
               </div>
               <div className="w-full aspect-square max-h-[420px] mx-auto rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden">
-                <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full h-full">
+                  <svg role="img" aria-label={"Row equations. " + result.description} viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full h-full">
                   {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((k) => {
                     const v1 = toSvg(k, -R);
                     const v2 = toSvg(k, R);
@@ -603,7 +556,7 @@ function RankAndSystemsLabInner() {
                   }`}
                 >
                   {solType === "1" && xSol
-                    ? `(${fmt(xSol.x1)}, ${fmt(xSol.x2)})`
+                        ? `(${result.rref[0][2]}, ${result.rref[1][2]})`
                     : solType === "∞"
                     ? "∞ Solutions"
                     : "No Solution"}
@@ -638,27 +591,9 @@ function RankAndSystemsLabInner() {
             <div className="grid grid-cols-4 gap-2">
               {mat3.map((row, ri) =>
                 row.map((val, ci) => (
-                  <input
-                    key={`${ri}-${ci}`}
-                    type="number"
-                    step="1"
-                    value={val}
-                    onChange={(e) => {
-                      const num = Number(e.target.value);
-                      setMat3((prev) =>
-                        prev.map((r, rIdx) =>
-                          rIdx === ri
-                            ? r.map((v, cIdx) => (cIdx === ci ? (Number.isFinite(num) ? num : 0) : v))
-                            : r
-                        )
-                      );
-                    }}
-                    className={`rounded-lg bg-black border px-2.5 py-2 text-center font-mono text-sm tabular-nums focus:outline-none ${
-                      ci === 3
-                        ? "border-ozzy-green/40 text-ozzy-green"
-                        : "border-ozzy-cyan/30 text-white"
-                    }`}
-                  />
+                  <NumberEntry key={ci} label={ci === 3 ? "b" + (ri+1) : "a" + (ri+1) + (ci+1)}
+                    value={val} onValue={num => setMat3(prev => prev.map((r,i) =>
+                      i === ri ? r.map((v,j) => j === ci ? num : v) : r))} />
                 ))
               )}
             </div>
@@ -676,11 +611,12 @@ function RankAndSystemsLabInner() {
             <h2 className="font-display text-sm font-semibold text-white">
               Exact Reduced Row Echelon Form (RREF)
             </h2>
-            <div className="grid grid-cols-4 gap-2 font-mono text-sm">
+            <Elimination result={rref3} />
+            <div className="grid grid-cols-4 gap-2 font-mono text-sm break-all">
               {rref3.rref.map((row, ri) =>
                 row.map((val, ci) => {
                   const isPivot =
-                    rref3.pivotCols[ri] === ci && Math.abs(val - 1) < 1e-6;
+                    rref3.pivotCols[ri] === ci;
                   return (
                     <div
                       key={`rref-${ri}-${ci}`}
@@ -692,7 +628,7 @@ function RankAndSystemsLabInner() {
                           : "bg-black/70 border-white/10 text-ozzy-dim"
                       }`}
                     >
-                      {fmt(val)}
+                      {val}
                     </div>
                   );
                 })
@@ -700,7 +636,7 @@ function RankAndSystemsLabInner() {
             </div>
             <div className="grid grid-cols-3 gap-3 text-xs">
               <div className="rounded-xl bg-black/70 border border-white/10 p-3">
-                <div className="text-ozzy-dim/75">Rank</div>
+                <div className="text-ozzy-dim">Rank of A</div>
                 <div className="font-mono text-lg font-bold text-ozzy-cyan tabular-nums">
                   {rref3.rank}
                 </div>

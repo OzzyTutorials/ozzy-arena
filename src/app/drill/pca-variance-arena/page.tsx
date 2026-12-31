@@ -8,6 +8,7 @@ import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
+import { canonical, exact } from "@/lib/linear";
 
 interface PcaQuestion {
   id: number;
@@ -46,7 +47,7 @@ function generatePcaQuestions(seed: string): PcaQuestion[] {
         explanationTex: `\\text{EVR}_1 = \\frac{\\sigma_1^2}{\\sigma_1^2 + \\sigma_2^2} = \\frac{${
           big * big
         }}{${big * big} + ${small * small}} = ${pct.toFixed(0)}\\%`,
-        explanation: `Variance scales with the SQUARE of singular values (λᵢ = σᵢ² / n). Failing to square σ is one of the most common ML interview mistakes!`,
+        explanation: "For centered X, covariance eigenvalues are σᵢ²/n using divisor n, or σᵢ²/(n − 1) with sample covariance when n > 1. Either common divisor cancels in the explained-variance ratio.",
       });
     } else {
       // Given covariance eigenvalues, find total variance = trace(Sigma)
@@ -84,7 +85,14 @@ function PcaVarianceArenaInner() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (submitted || inputVal.trim() === "") return;
-    const isCorrect = Math.abs(Number(inputVal) - current.correctValue) <= 0.5;
+    let numericGuess = Number(inputVal);
+    try {
+      const q = exact.rational(canonical(inputVal));
+      numericGuess = Number(q.n) / Number(q.d);
+    } catch {
+      numericGuess = Number(inputVal);
+    }
+    const isCorrect = Number.isFinite(numericGuess) && Math.abs(numericGuess - current.correctValue) <= 0.5;
     setSubmitted({ correct: isCorrect });
     if (isCorrect) setScore((s) => s + 1);
     recordDrillAttempt("pca-variance-arena", isCorrect);
@@ -124,6 +132,10 @@ function PcaVarianceArenaInner() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             SVD &amp; PCA Explained-Variance Arena
           </h1>
+          <div className="flex gap-3 text-xs">
+            <Link href="/linear-algebra/svd" className="text-ozzy-cyan underline">Review SVD →</Link>
+            <Link href="/linear-algebra/pca" className="text-ozzy-green underline">Review PCA →</Link>
+          </div>
         </div>
         <ShareEmbedBar
           statePath={`/drill/pca-variance-arena?seed=${encodeURIComponent(seed)}`}
@@ -159,15 +171,17 @@ function PcaVarianceArenaInner() {
           <MathTex tex={current.tex} display />
         </div>
         <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-3">
-          <label className="font-mono text-sm text-ozzy-cyan">{current.answerLabel}</label>
+          <label className="font-mono text-sm text-ozzy-cyan" htmlFor="pca-answer">{current.answerLabel}</label>
           <input
-            type="number"
-            step="any"
+            id="pca-answer"
+            type="text"
+            inputMode="decimal"
+            aria-label={current.answerLabel}
             value={inputVal}
             onChange={(e) => setInputVal(e.target.value)}
             disabled={submitted !== null}
-            placeholder="Enter number..."
-            className="w-36 rounded-lg bg-black border border-ozzy-cyan/40 px-3 py-2 font-mono text-sm text-white tabular-nums"
+            placeholder="Number or fraction..."
+            className="w-40 rounded-lg bg-black border border-ozzy-cyan/40 px-3 py-2 font-mono text-sm text-white tabular-nums"
           />
           {submitted === null ? (
             <button type="submit" className="rounded-lg bg-ozzy-green px-4 py-2 text-xs sm:text-sm font-semibold text-black hover:bg-white transition-colors">

@@ -1,14 +1,12 @@
-# Sync source from Google Drive (H:) to fast local NTFS and start Ozzy Tutorials Arena
-$src = "h:\My Drive\Ozzy Tutorials\ozzy-arena"
-$dst = "C:\Users\azmat.hussain\dev\ozzy-arena"
-
-New-Item -ItemType Directory -Force -Path $dst | Out-Null
-robocopy $src $dst /MIR /XD node_modules .next | Out-Null
-Set-Location $dst
-
-if (-not (Test-Path "$dst\node_modules\next\dist\bin\next")) {
-  npm install --no-audit --no-fund
+# Run this checkout in place. Never mirror another directory over it.
+$ErrorActionPreference = 'Stop'
+Push-Location -LiteralPath $PSScriptRoot
+try {
+  if (-not (Test-Path -LiteralPath 'node_modules/next/dist/bin/next')) {
+    throw 'Missing local dependencies. Install the project dependencies before starting Arena.'
+  }
+  npm run dev -- --hostname 127.0.0.1
+  if ($LASTEXITCODE -ne 0) { throw "Next.js exited with status $LASTEXITCODE" }
+} finally {
+  Pop-Location
 }
-
-Write-Host "Starting Ozzy Tutorials Arena on http://localhost:3000 ..." -ForegroundColor Cyan
-npm run dev

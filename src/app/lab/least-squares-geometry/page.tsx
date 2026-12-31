@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { OZZY_COLORS } from "@/lib/theme";
+import { displaySSE, fitThree } from "@/lib/bridgeMath";
+import { readSlider } from "@/lib/classroom";
 
 interface DataPt {
   x: number;
@@ -35,30 +38,27 @@ function isoProject(x: number, y: number, z: number) {
 }
 
 function LeastSquaresGeometryLabInner() {
-  const [pts, setPts] = useState<[DataPt, DataPt, DataPt]>(DEFAULT_PTS);
+  const query = useSearchParams();
+  const [pts, setPts] = useState<[DataPt, DataPt, DataPt]>(() => {
+    const values = query.get("y")?.split(",");
+    if (values?.length !== 3) return DEFAULT_PTS;
+    const read = (i: number) => ({x: DEFAULT_PTS[i].x, y: readSlider(values[i], 0.2, 4.8, 0.1, DEFAULT_PTS[i].y)});
+    return [read(0), read(1), read(2)];
+  });
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
-  const [stageMode, setStageMode] = useState(false);
+  const [stageMode, setStageMode] = useState(() => query.get("stage") === "1");
+  const [showCompare, setShowCompare] = useState(false);
+  const [candB0, setCandB0] = useState(1);
+  const [candB1, setCandB1] = useState(0.5);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  // Compute exact OLS for 3 points: y_hat = b0 + b1 * x
   const xs = pts.map((p) => p.x);
-  const ys = pts.map((p) => p.y);
-  const mx = (xs[0] + xs[1] + xs[2]) / 3;
-  const my = (ys[0] + ys[1] + ys[2]) / 3;
-  const sxx = xs.reduce((acc, x) => acc + (x - mx) ** 2, 0) || 1e-6;
-  const sxy = xs.reduce((acc, x, i) => acc + (x - mx) * (ys[i] - my), 0);
-  const b1 = sxy / sxx;
-  const b0 = my - b1 * mx;
-
-  const yHat = xs.map((x) => b0 + b1 * x);
-  const eVec = ys.map((y, i) => y - yHat[i]);
+  const ys = [pts[0].y, pts[1].y, pts[2].y] as const;
+  const {b0, b1, yHat, eVec, sse, r2} = fitThree(ys);
 
   // Verify orthogonality X^T e = [sum(e), sum(x*e)]
   const eDot1 = eVec[0] + eVec[1] + eVec[2];
   const eDotX = xs[0] * eVec[0] + xs[1] * eVec[1] + xs[2] * eVec[2];
-  const sse = eVec.reduce((acc, e) => acc + e * e, 0);
-  const sst = ys.reduce((acc, y) => acc + (y - my) ** 2, 0) || 1e-6;
-  const r2 = Math.max(0, 1 - sse / sst);
 
   // Left Data Space SVG helpers
   const W = 420;
@@ -69,17 +69,20 @@ function LeastSquaresGeometryLabInner() {
     sy: H - PAD - (y / 5) * (H - 2 * PAD),
   });
 
+  function setHeight(index: number, y: number) {
+    setPts(prev => {
+      const next = [...prev] as typeof prev;
+      next[index] = {...prev[index], y};
+      return next;
+    });
+  }
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (draggingIdx === null || !svgRef.current) return;
     const rect = svgRef.current.getBoundingClientRect();
     const ny = ((e.clientY - rect.top) / rect.height) * H;
     const newY = ((H - PAD - ny) / (H - 2 * PAD)) * 5;
     const clampedY = Math.max(0.2, Math.min(4.8, Math.round(newY * 10) / 10));
-    setPts((prev) => {
-      const next = [...prev] as [DataPt, DataPt, DataPt];
-      next[draggingIdx] = { ...next[draggingIdx], y: clampedY };
-      return next;
-    });
+    setHeight(draggingIdx, clampedY);
   };
 
   // Right Observation Space R^3 projection
@@ -109,9 +112,12 @@ function LeastSquaresGeometryLabInner() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             Least Squares: Scatter Residuals ↔ Orthogonal Projection
           </h1>
+          <Link href="/linear-algebra/least-squares" className="text-xs text-ozzy-cyan underline">
+            Open full Least Squares, Polynomial &amp; QR Conditioning workshop →
+          </Link>
         </div>
         <ShareEmbedBar
-          statePath="/lab/least-squares-geometry"
+          statePath={`/lab/least-squares-geometry?y=${ys.join(",")}${stageMode ? "&stage=1" : ""}`}
           stageMode={stageMode}
           onToggleStageMode={() => setStageMode((v) => !v)}
           onReset={() => setPts(DEFAULT_PTS)}
@@ -129,6 +135,8 @@ function LeastSquaresGeometryLabInner() {
           <div className="rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden touch-none select-none">
             <svg
               ref={svgRef}
+              role="img"
+              aria-label={`Scatter plot with three observations and best-fit line y = ${fmt(b0)} + ${fmt(b1)}x. SSE = ${displaySSE(sse)}.`}
               viewBox={`0 0 ${W} ${H}`}
               className="w-full h-auto"
               onPointerMove={handlePointerMove}
@@ -202,6 +210,11 @@ function LeastSquaresGeometryLabInner() {
               })}
             </svg>
           </div>
+          {pts.map(({x,y},i)=><label className="flex items-center gap-4 text-sm" key={x}>
+            <span className="shrink-0 tabular-nums">x = {x}, y = {y.toFixed(1)}</span>
+            <input aria-label={"Response at x = "+x} className="ozzy-slider" type="range"
+              min={0.2} max={4.8} step={0.1} value={y} onChange={e=>setHeight(i,Number(e.target.value))}/>
+          </label>)}
         </div>
 
         {/* Right: Linear Algebra Observation Space R^3 */}
@@ -211,7 +224,7 @@ function LeastSquaresGeometryLabInner() {
             <span className="text-ozzy-green">e = y − ŷ ⊥ Col(X)</span>
           </div>
           <div className="rounded-xl bg-black border border-ozzy-green/25 overflow-hidden">
-            <svg viewBox="0 0 420 360" className="w-full h-auto">
+            <svg viewBox="0 0 420 360" className="w-full h-auto" role="img" aria-label={`Observation space in R3 showing y projected orthogonally onto Col(X) with residual SSE ${displaySSE(sse)}.`}>
               {/* Col(X) 2D subspace plane */}
               <polygon
                 points={`${pA.sx},${pA.sy} ${pB.sx},${pB.sy} ${pC.sx},${pC.sy} ${pD.sx},${pD.sy}`}
@@ -256,14 +269,14 @@ function LeastSquaresGeometryLabInner() {
               <line x1={yh3.sx} y1={yh3.sy} x2={y3.sx} y2={y3.sy} stroke={OZZY_COLORS.coral} strokeOpacity={0.25} strokeWidth={10} />
               <line x1={yh3.sx} y1={yh3.sy} x2={y3.sx} y2={y3.sy} stroke={OZZY_COLORS.coral} strokeWidth={2.8} strokeDasharray="5 3" />
               <text
-                x={(yh3.sx + y3.sx) / 2 + 8}
-                y={(yh3.sy + y3.sy) / 2}
+                x={14}
+                y={24}
                 fill={OZZY_COLORS.coral}
                 fontSize="12"
                 fontWeight="700"
                 fontFamily="var(--font-jetbrains-mono)"
               >
-                e ⊥ Col(X)
+                {sse < 1e-20 ? "e = 0, so y = ŷ" : "e = y − ŷ"}
               </text>
             </svg>
           </div>
@@ -274,13 +287,13 @@ function LeastSquaresGeometryLabInner() {
       <div className="ozzy-panel-green rounded-2xl p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <div className="lg:col-span-6">
           <MathTex
-            tex={`X^T X \\hat{\\boldsymbol{\\beta}} = X^T \\mathbf{y} \\implies \\hat{y} = ${fmt(
+            tex={`X^T X \\hat{\\boldsymbol{\\beta}} = X^T \\mathbf{y} \\implies \\hat{y} \\approx ${fmt(
               b0
             )} + (${fmt(b1)})x`}
             display
           />
         </div>
-        <div className="lg:col-span-6 grid grid-cols-3 gap-2.5 text-xs font-mono">
+        <div className="lg:col-span-6 grid sm:grid-cols-3 gap-2.5 text-xs font-mono">
           <div className="rounded-xl bg-black/70 border border-white/10 p-2.5">
             <div className="text-ozzy-dim/75">Xᵀe (Orthogonality)</div>
             <div className="text-ozzy-green text-sm font-bold tabular-nums mt-1">
@@ -289,13 +302,42 @@ function LeastSquaresGeometryLabInner() {
           </div>
           <div className="rounded-xl bg-black/70 border border-white/10 p-2.5">
             <div className="text-ozzy-dim/75">SSE = ‖e‖²</div>
-            <div className="text-ozzy-coral text-lg font-bold tabular-nums">{fmt(sse)}</div>
+            <div className="text-ozzy-coral text-lg font-bold tabular-nums">{displaySSE(sse)}</div>
           </div>
           <div className="rounded-xl bg-black/70 border border-white/10 p-2.5">
-            <div className="text-ozzy-dim/75">R² = cos²θ</div>
-            <div className="text-ozzy-cyan text-lg font-bold tabular-nums">{(r2 * 100).toFixed(1)}%</div>
+            <div className="text-ozzy-dim">R² = 1 − SSE/SST</div>
+            <div className="text-ozzy-cyan font-bold tabular-nums" role="status">{r2 === null ? "Undefined" : (r2 * 100).toFixed(1)+"%"}</div>
           </div>
         </div>
+        <p className="lg:col-span-12 text-sm">{r2 === null
+          ? "All responses are equal. The fitted line and the mean both have zero error. R² would divide zero by zero."
+          : "SST is the sum of squared deviations from the mean. R² compares the fitted line with predicting that mean."}</p>
+          <p className="text-sm text-ozzy-dim">For a least-squares fit with an intercept, R² equals the squared cosine between the centered response and centered fit when both vectors are nonzero. A horizontal fit to a varying response gives R² = 0 and leaves this angle undefined.</p>
+          <div className="lg:col-span-12 space-y-2 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              aria-pressed={showCompare}
+              onClick={() => setShowCompare((v) => !v)}
+              className="rounded-lg border border-ozzy-cyan/40 bg-ozzy-cyan/10 px-3 py-1.5 text-xs font-mono text-ozzy-cyan hover:bg-ozzy-cyan hover:text-black transition-colors"
+            >
+              {showCompare ? "Hide candidate line comparison" : "Compare candidate line"}
+            </button>
+            {showCompare && (
+              <div className="grid sm:grid-cols-2 gap-3 text-xs font-mono">
+                <label className="text-ozzy-dim">
+                  Candidate intercept β₀ = {candB0.toFixed(2)}
+                  <input aria-label="Candidate intercept" className="ozzy-slider ozzy-slider-coral" type="range" min={-1} max={4} step={0.1} value={candB0} onChange={(e) => setCandB0(Number(e.target.value))} />
+                </label>
+                <label className="text-ozzy-dim">
+                  Candidate slope β₁ = {candB1.toFixed(2)}
+                  <input aria-label="Candidate slope" className="ozzy-slider ozzy-slider-coral" type="range" min={-1} max={2} step={0.05} value={candB1} onChange={(e) => setCandB1(Number(e.target.value))} />
+                </label>
+                <p className="sm:col-span-2 text-ozzy-coral">
+                  Candidate SSE = {displaySSE(pts.reduce((s, p) => s + (p.y - (candB0 + candB1 * p.x)) ** 2, 0))} vs optimal SSE = {displaySSE(sse)}
+                </p>
+              </div>
+            )}
+          </div>
       </div>
     </div>
   );

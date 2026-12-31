@@ -8,6 +8,7 @@ import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
+import { canonical, exact } from "@/lib/linear";
 
 interface ProjQuestion {
   id: number;
@@ -100,7 +101,14 @@ function ProjectionChallengeInner() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (submitted || inputVal.trim() === "") return;
-    const isCorrect = Math.abs(Number(inputVal) - current.correctValue) < 1e-6;
+    let numericGuess = Number(inputVal);
+    try {
+      const q = exact.rational(canonical(inputVal));
+      numericGuess = Number(q.n) / Number(q.d);
+    } catch {
+      numericGuess = Number(inputVal);
+    }
+    const isCorrect = Number.isFinite(numericGuess) && Math.abs(numericGuess - current.correctValue) < 1e-6;
     setSubmitted({ correct: isCorrect });
     if (isCorrect) setScore((s) => s + 1);
     recordDrillAttempt("projection-challenge", isCorrect);
@@ -143,6 +151,9 @@ function ProjectionChallengeInner() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             Orthogonality &amp; Projection Challenge
           </h1>
+          <Link href="/linear-algebra/orthogonality" className="text-xs text-ozzy-cyan underline">
+            Review Orthogonality &amp; Projections workshop →
+          </Link>
         </div>
         <ShareEmbedBar
           statePath={`/drill/projection-challenge?seed=${encodeURIComponent(seed)}`}
@@ -180,15 +191,17 @@ function ProjectionChallengeInner() {
           <MathTex tex={current.tex} display />
         </div>
         <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-3">
-          <label className="font-mono text-sm text-ozzy-cyan">{current.answerLabel}</label>
+          <label className="font-mono text-sm text-ozzy-cyan" htmlFor="proj-answer">{current.answerLabel}</label>
           <input
-            type="number"
-            step="any"
+            id="proj-answer"
+            type="text"
+            inputMode="decimal"
+            aria-label={current.answerLabel}
             value={inputVal}
             onChange={(e) => setInputVal(e.target.value)}
             disabled={submitted !== null}
-            placeholder="Enter number..."
-            className="w-36 rounded-lg bg-black border border-ozzy-cyan/40 px-3 py-2 font-mono text-sm text-white tabular-nums"
+            placeholder="Number or fraction..."
+            className="w-40 rounded-lg bg-black border border-ozzy-cyan/40 px-3 py-2 font-mono text-sm text-white tabular-nums"
           />
           {submitted === null ? (
             <button

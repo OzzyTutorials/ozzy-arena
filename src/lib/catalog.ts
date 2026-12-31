@@ -65,6 +65,7 @@ export const ARENA_MODULES: ArenaModule[] = [
     drillPath: "/drill/eigen-intuition",
     drillSlug: "eigen-intuition",
     skills: ["Invariant Directions", "Trace & Det", "Complex Rotations", "Matrix Powers"],
+    videoTieIn: "Companion to Eigenvectors & PageRank Short",
     youtubeUrl: YOUTUBE_CHANNEL_URL,
   },
   {
@@ -161,7 +162,7 @@ export const ARENA_MODULES: ArenaModule[] = [
     labPath: "/lab/least-squares-geometry",
     drillPath: "/drill/least-squares-arena",
     drillSlug: "least-squares-arena",
-    skills: ["Normal Equations", "Col(X) Projection", "Xᵀe = 0", "R² = cos²θ"],
+    skills: ["Normal Equations", "Col(X) Projection", "Xᵀe = 0", "R² and the Mean Baseline"],
     youtubeUrl: YOUTUBE_CHANNEL_URL,
   },
   {
@@ -170,13 +171,13 @@ export const ARENA_MODULES: ArenaModule[] = [
     trackLabel: "LA ↔ DS Bridge",
     title: "SVD & PCA: Eigen-Directions ↔ Maximum Variance",
     subtitle:
-      "Rotate a candidate 1D projection axis to feel variance peak along PC1, linking singular values σᵢ² directly to explained variance ratios.",
+      "Rotate a projection axis and compare variance in a population model with variance in a finite sample.",
     status: "live",
     phaseLabel: "Live · Bridge",
     labPath: "/lab/svd-pca-studio",
     drillPath: "/drill/pca-variance-arena",
     drillSlug: "pca-variance-arena",
-    skills: ["Singular Values σᵢ²", "Principal Components", "Explained Variance", "Trace(Σ)"],
+    skills: ["Population and Empirical Variance", "Principal Components", "Explained Variance", "Trace(Σ)"],
     youtubeUrl: YOUTUBE_CHANNEL_URL,
   },
 ];

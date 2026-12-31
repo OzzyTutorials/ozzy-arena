@@ -72,7 +72,7 @@ export default function OpenGraphImage() {
               color: "#FF5C8A",
             }}
           >
-            Zero-Login &amp; Canvas LMS Ready
+            Explore at your own pace
           </div>
         </div>
       </div>

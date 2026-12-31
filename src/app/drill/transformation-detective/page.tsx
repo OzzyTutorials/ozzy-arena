@@ -8,98 +8,10 @@ import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
+import { integerAnswer, labReturnPath, lessonLink, readDecimal } from "@/lib/classroom";
 import { OZZY_COLORS } from "@/lib/theme";
 
-interface DrillQuestion {
-  id: number;
-  kind: "det-visual" | "singularity-k" | "apply-vector";
-  prompt: string;
-  tex: string;
-  matrix: { a: number; b: number; c: number; d: number };
-  probe?: { x: number; y: number };
-  answerLabel: string;
-  correctValue: number;
-  explanationTex: string;
-  explanationText: string;
-}
-
-function generateQuestions(seed: string): DrillQuestion[] {
-  const rng = createRng(`la1-${seed}`);
-  const questions: DrillQuestion[] = [];
-
-  for (let i = 0; i < 5; i++) {
-    const kindIndex = i % 3;
-    if (kindIndex === 0) {
-      // Visual signed determinant from basis vectors
-      const a = rng.pick([-3, -2, -1, 1, 2, 3]);
-      const b = rng.pick([-2, -1, 0, 1, 2]);
-      const c = rng.pick([-2, -1, 0, 1, 2]);
-      const d = rng.pick([-3, -2, -1, 1, 2, 3]);
-      const det = a * d - b * c;
-      questions.push({
-        id: i + 1,
-        kind: "det-visual",
-        prompt:
-          "Look at the transformed basis vectors î' (cyan) and ĵ' (green) below. Compute the signed determinant det(A).",
-        tex: `\\hat{\\imath}' = \\begin{bmatrix} ${a} \\\\ ${c} \\end{bmatrix}, \\quad \\hat{\\jmath}' = \\begin{bmatrix} ${b} \\\\ ${d} \\end{bmatrix}`,
-        matrix: { a, b, c, d },
-        answerLabel: "det(A) =",
-        correctValue: det,
-        explanationTex: `\\det(A) = (${a})(${d}) - (${b})(${c}) = ${det}`,
-        explanationText:
-          det === 0
-            ? "The columns are collinear, collapsing 2D space onto a 1D line (area = 0)."
-            : det < 0
-            ? `Area scales by |${det}| = ${Math.abs(det)}, and orientation reverses because det(A) < 0.`
-            : `Area scales by ${det}× with orientation preserved.`,
-      });
-    } else if (kindIndex === 1) {
-      // Find k so matrix is singular (det = 0)
-      const scale = rng.pick([-2, 2, 3]);
-      const a = rng.pick([1, 2, -1, -2]);
-      const c = rng.pick([1, 2, 3, -1, -2]);
-      const b = a * scale;
-      const k = c * scale;
-      questions.push({
-        id: i + 1,
-        kind: "singularity-k",
-        prompt:
-          "Find the exact value of k that causes rank collapse (det(A) = 0, making A non-invertible).",
-        tex: `A = \\begin{bmatrix} ${a} & ${b} \\\\ ${c} & k \\end{bmatrix}`,
-        matrix: { a, b, c, d: k },
-        answerLabel: "k =",
-        correctValue: k,
-        explanationTex: `(${a})k - (${b})(${c}) = 0 \\implies k = ${k}`,
-        explanationText: `When k = ${k}, column 2 equals ${scale} × column 1, collapsing the plane into a single line.`,
-      });
-    } else {
-      // Compute first coordinate of Ax
-      const a = rng.pick([-2, -1, 1, 2, 3]);
-      const b = rng.pick([-2, -1, 1, 2]);
-      const c = rng.pick([-1, 0, 1, 2]);
-      const d = rng.pick([-2, 1, 2]);
-      const x = rng.pick([-2, -1, 1, 2, 3]);
-      const y = rng.pick([-2, -1, 1, 2]);
-      const outX = a * x + b * y;
-      questions.push({
-        id: i + 1,
-        kind: "apply-vector",
-        prompt:
-          "Compute the x-coordinate (first entry) of the transformed vector Ax.",
-        tex: `A = \\begin{bmatrix} ${a} & ${b} \\\\ ${c} & ${d} \\end{bmatrix}, \\quad \\mathbf{x} = \\begin{bmatrix} ${x} \\\\ ${y} \\end{bmatrix}`,
-        matrix: { a, b, c, d },
-        probe: { x, y },
-        answerLabel: "(Ax)₁ =",
-        correctValue: outX,
-        explanationTex: `A\\mathbf{x} = ${x}\\begin{bmatrix}${a}\\\\${c}\\end{bmatrix} + ${y}\\begin{bmatrix}${b}\\\\${d}\\end{bmatrix} = \\begin{bmatrix}${outX}\\\\${
-          c * x + d * y
-        }\\end{bmatrix}`,
-        explanationText: `The first entry is a·x + b·y = (${a})(${x}) + (${b})(${y}) = ${outX}.`,
-      });
-    }
-  }
-  return questions;
-}
+import { generateQuestions } from "@/lib/introDrills";
 
 function MiniPlane({
   m,
@@ -109,7 +21,8 @@ function MiniPlane({
   probe?: { x: number; y: number };
 }) {
   const SIZE = 260;
-  const R = 4.5;
+  const R = Math.max(4.5, Math.abs(m.a+m.b)+1, Math.abs(m.c+m.d)+1, Math.abs(m.b)+1, Math.abs(m.d)+1,
+    probe ? Math.abs(m.a*probe.x + m.b*probe.y)+1 : 0, probe ? Math.abs(m.c*probe.x + m.d*probe.y)+1 : 0);
   const toSvg = (x: number, y: number) => ({
     sx: ((x + R) / (2 * R)) * SIZE,
     sy: ((R - y) / (2 * R)) * SIZE,
@@ -180,17 +93,16 @@ function TransformationDetectiveInner() {
   const [inputVal, setInputVal] = useState("");
   const [submitted, setSubmitted] = useState<null | { correct: boolean }>(null);
   const [sessionScore, setSessionScore] = useState(0);
-  const [stageMode, setStageMode] = useState(false);
+  const [stageMode, setStageMode] = useState(searchParams.get("stage") === "1");
 
   const { recordDrillAttempt, progress } = useArenaProgress();
-  const questions = useMemo(() => generateQuestions(seed), [seed]);
+  const questions = useMemo(() => generateQuestions(createRng(`la1-${seed}`)), [seed]);
   const current = questions[idx];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitted || inputVal.trim() === "") return;
-    const numeric = Number(inputVal);
-    const isCorrect = Number.isFinite(numeric) && Math.abs(numeric - current.correctValue) < 1e-6;
+    if (submitted || readDecimal(inputVal) === null) return;
+    const isCorrect = integerAnswer(inputVal, current.correctValue);
     setSubmitted({ correct: isCorrect });
     if (isCorrect) setSessionScore((s) => s + 1);
     recordDrillAttempt("transformation-detective", isCorrect);
@@ -206,23 +118,36 @@ function TransformationDetectiveInner() {
     }
   };
 
-  const handleNewSeed = () => {
-    setSeed(randomSeedTag());
+  const origin = new URLSearchParams(searchParams.get("from")?.slice(0, 1024));
+  const lesson = searchParams.get("lesson") ?? origin.get("lesson");
+  const back = lessonLink(lesson, stageMode, searchParams.get("embed") === "1");
+  if (back && lesson) origin.set("lesson",lesson);
+  const from = origin.toString();
+  const query = new URLSearchParams({seed});
+  if (from) query.set("from",from);
+  if (stageMode) query.set("stage","1");
+  const labPath = labReturnPath("/lab/matrix-transformations", from, stageMode, searchParams.get("embed") === "1");
+  const restart = () => {
     setIdx(0);
     setInputVal("");
     setSubmitted(null);
     setSessionScore(0);
   };
+  const handleNewSeed = () => {
+    setSeed(randomSeedTag());
+    restart();
+  };
 
   const rec = progress.drills["transformation-detective"];
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div data-stage={stageMode} className="space-y-5 max-w-4xl mx-auto">
+      {back && <Link href={back.href} className="inline-block text-ozzy-cyan underline">← Back to {back.title}</Link>}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-ozzy-green mb-1">
             <Link
-              href="/lab/matrix-transformations"
+              href={labPath}
               className="text-ozzy-cyan hover:underline inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3 h-3" /> Back to LA-1 Lab
@@ -235,10 +160,11 @@ function TransformationDetectiveInner() {
           </h1>
         </div>
         <ShareEmbedBar
-          statePath={`/drill/transformation-detective?seed=${encodeURIComponent(seed)}`}
+          statePath={`/drill/transformation-detective?${query}`}
           stageMode={stageMode}
           onToggleStageMode={() => setStageMode((v) => !v)}
-          onReset={handleNewSeed}
+            onReset={restart}
+            resetLabel="Restart set"
         />
       </div>
 
@@ -275,16 +201,18 @@ function TransformationDetectiveInner() {
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-3">
-              <label className="font-mono text-sm text-ozzy-cyan">{current.answerLabel}</label>
+              <label htmlFor="transform-answer" className="font-mono text-sm text-ozzy-cyan">{current.answerLabel}</label>
               <input
-                type="number"
+                  id="transform-answer" type="number"
                 step="any"
                 value={inputVal}
                 onChange={(e) => setInputVal(e.target.value)}
                 disabled={submitted !== null}
                 placeholder="Enter number..."
+              aria-invalid={!!inputVal && readDecimal(inputVal) === null}
                 className="w-36 rounded-lg bg-black border border-ozzy-cyan/40 px-3 py-2 font-mono text-sm text-white focus:outline-none focus:border-ozzy-cyan tabular-nums"
               />
+            {inputVal && readDecimal(inputVal) === null && <p role="alert">Check the number or use fewer digits.</p>}
               {submitted === null ? (
                 <button
                   type="submit"

@@ -7,6 +7,8 @@ import { ArrowRight, Compass, Sparkles } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng } from "@/lib/prng";
+import { directionAngle } from "@/lib/linear";
+import { readSlider } from "@/lib/classroom";
 import { OZZY_COLORS } from "@/lib/theme";
 
 function fmt(n: number): string {
@@ -14,30 +16,39 @@ function fmt(n: number): string {
   return Number.isInteger(c) ? String(c) : c.toFixed(2);
 }
 
+function readVector(raw: string | null, fallback: {x: number; y: number}) {
+  const coords = raw?.split(",");
+  if (coords?.length !== 2) return fallback;
+  return {x: readSlider(coords[0], -4, 4, 0.25, fallback.x), y: readSlider(coords[1], -4, 4, 0.25, fallback.y)};
+}
+
 function OrthogonalityLabInner() {
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<"proj" | "highdim">(
     searchParams.get("tab") === "highdim" ? "highdim" : "proj"
   );
-  const [stageMode, setStageMode] = useState(false);
+  const [stageMode, setStageMode] = useState(() => searchParams.get("stage") === "1");
 
   // Tab 1: 2D Orthogonal Projection
-  const [u, setU] = useState({ x: 3, y: 1 });
-  const [v, setV] = useState({ x: 1.5, y: 3 });
+  const [u, setU] = useState(() => {
+    const fallback = {x: 3, y: 1};
+    const value = readVector(searchParams.get("u"), fallback);
+    return Math.hypot(value.x,value.y) > 0.3 ? value : fallback;
+  });
+  const [v, setV] = useState(() => readVector(searchParams.get("v"), {x: 1.5, y: 3}));
   const [dragging, setDragging] = useState<"u" | "v" | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   // Tab 2: High-Dimensional Random Vector Angle Concentration
-  const [dim, setDim] = useState(50);
-  const [simSeed, setSimSeed] = useState(1);
+  const [dim, setDim] = useState(() => readSlider(searchParams.get("dim"), 2, 300, 1, 50));
+  const [simSeed, setSimSeed] = useState(() => readSlider(searchParams.get("seed"), 1, Number.MAX_SAFE_INTEGER, 1, 1));
 
-  const uu = u.x * u.x + u.y * u.y || 1e-6;
+  const uu = u.x * u.x + u.y * u.y;
   const uv = u.x * v.x + u.y * v.y;
   const scalar = uv / uu;
   const proj = { x: scalar * u.x, y: scalar * u.y };
   const err = { x: v.x - proj.x, y: v.y - proj.y };
-  const cosTheta = uv / (Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y) || 1);
-  const angleDeg = (Math.acos(Math.max(-1, Math.min(1, cosTheta))) * 180) / Math.PI;
+  const angle = directionAngle([u.x,u.y], [v.x,v.y]);
 
   const SIZE = 480;
   const R = 4.5;
@@ -97,7 +108,7 @@ function OrthogonalityLabInner() {
   const pSvg = toSvg(proj.x, proj.y);
 
   // Extended line along u
-  const uLen = Math.hypot(u.x, u.y) || 1;
+  const uLen = Math.hypot(u.x, u.y);
   const line1 = toSvg((-u.x / uLen) * 6, (-u.y / uLen) * 6);
   const line2 = toSvg((u.x / uLen) * 6, (u.y / uLen) * 6);
 
@@ -118,15 +129,20 @@ function OrthogonalityLabInner() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             Orthogonal Projections &amp; High-Dimensional Angles
           </h1>
+          <div className="flex flex-wrap gap-3 text-sm">
+            <Link href="/linear-algebra/inner-products" className="text-ozzy-cyan underline">Explore inner products and norms</Link>
+            <Link href="/linear-algebra/orthogonality" className="text-ozzy-green underline">Open full Orthogonality &amp; Projections workshop →</Link>
+          </div>
         </div>
         <ShareEmbedBar
-          statePath={`/lab/orthogonality-projections?tab=${tab}`}
+          statePath={`/lab/orthogonality-projections?tab=${tab}&u=${u.x},${u.y}&v=${v.x},${v.y}&dim=${dim}&seed=${simSeed}${stageMode ? "&stage=1" : ""}`}
           stageMode={stageMode}
           onToggleStageMode={() => setStageMode((x) => !x)}
           onReset={() => {
             setU({ x: 3, y: 1 });
             setV({ x: 1.5, y: 3 });
             setDim(50);
+            setSimSeed(1);
           }}
         />
       </div>
@@ -164,6 +180,8 @@ function OrthogonalityLabInner() {
             <div className="w-full aspect-square max-h-[500px] mx-auto rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden touch-none select-none">
               <svg
                 ref={svgRef}
+                role="img"
+                aria-label={`Orthogonal projection of v = (${fmt(v.x)}, ${fmt(v.y)}) onto span of u = (${fmt(u.x)}, ${fmt(u.y)})`}
                 viewBox={`0 0 ${SIZE} ${SIZE}`}
                 className="w-full h-full cursor-crosshair"
                 onPointerMove={handlePointerMove}
@@ -248,7 +266,7 @@ function OrthogonalityLabInner() {
               <div className="grid grid-cols-2 gap-2.5 text-xs font-mono">
                 <div className="rounded-xl bg-black/70 border border-white/10 p-2.5">
                   <div className="text-ozzy-dim/75">Angle θ</div>
-                  <div className="text-ozzy-cyan text-lg font-bold tabular-nums">{angleDeg.toFixed(1)}°</div>
+                  <div className="text-ozzy-cyan text-lg font-bold tabular-nums">{angle ? angle.degrees.toFixed(1) + "°" : "Undefined for zero vector"}</div>
                 </div>
                 <div className="rounded-xl bg-black/70 border border-white/10 p-2.5">
                   <div className="text-ozzy-dim/75">Orthogonality e·u</div>
@@ -258,7 +276,7 @@ function OrthogonalityLabInner() {
                 </div>
                 <div className="rounded-xl bg-black/70 border border-white/10 p-2.5">
                   <div className="text-ozzy-dim/75">Cosine Similarity</div>
-                  <div className="text-white text-base font-bold tabular-nums">{cosTheta.toFixed(3)}</div>
+                  <div className="text-white text-base font-bold tabular-nums">{angle ? angle.cosine.toFixed(3) : "Undefined"}</div>
                 </div>
                 <div className="rounded-xl bg-black/70 border border-white/10 p-2.5">
                   <div className="text-ozzy-dim/75">Residual Norm ‖e‖</div>
@@ -266,6 +284,32 @@ function OrthogonalityLabInner() {
                     {Math.hypot(err.x, err.y).toFixed(2)}
                   </div>
                 </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/10 text-xs">
+                <label className="text-ozzy-dim">
+                  u₁ = {fmt(u.x)}
+                  <input type="range" aria-label="Subspace vector u1" min={-4} max={4} step={0.25} value={u.x}
+                    onChange={(e) => { const nx = Number(e.target.value); if (Math.hypot(nx, u.y) > 0.3) setU({ x: nx, y: u.y }); }}
+                    className="ozzy-slider" />
+                </label>
+                <label className="text-ozzy-dim">
+                  u₂ = {fmt(u.y)}
+                  <input type="range" aria-label="Subspace vector u2" min={-4} max={4} step={0.25} value={u.y}
+                    onChange={(e) => { const ny = Number(e.target.value); if (Math.hypot(u.x, ny) > 0.3) setU({ x: u.x, y: ny }); }}
+                    className="ozzy-slider" />
+                </label>
+                <label className="text-ozzy-dim">
+                  v₁ = {fmt(v.x)}
+                  <input type="range" aria-label="Target vector v1" min={-4} max={4} step={0.25} value={v.x}
+                    onChange={(e) => setV({ x: Number(e.target.value), y: v.y })}
+                    className="ozzy-slider ozzy-slider-green" />
+                </label>
+                <label className="text-ozzy-dim">
+                  v₂ = {fmt(v.y)}
+                  <input type="range" aria-label="Target vector v2" min={-4} max={4} step={0.25} value={v.y}
+                    onChange={(e) => setV({ x: v.x, y: Number(e.target.value) })}
+                    className="ozzy-slider ozzy-slider-green" />
+                </label>
               </div>
             </div>
           </div>
@@ -281,7 +325,7 @@ function OrthogonalityLabInner() {
               </span>
             </div>
             <div className="rounded-xl bg-black border border-ozzy-cyan/20 p-3">
-              <svg viewBox="0 0 640 280" className="w-full h-auto">
+              <svg viewBox="0 0 640 280" className="w-full h-auto" role="img" aria-label={`Histogram of angles between 1500 random vector pairs in dimension ${dim}. ${highDimData.pctWithin5.toFixed(1)} percent lie within 5 degrees of 90 degrees.`}>
                 {highDimData.bins.map((cnt, i) => {
                   const bw = (610 - 30) / 36;
                   const h = (cnt / highDimData.maxBin) * 210;
@@ -318,6 +362,7 @@ function OrthogonalityLabInner() {
               </div>
               <input
                 type="range"
+                aria-label="Dimension d"
                 min={2}
                 max={300}
                 step={1}
@@ -343,7 +388,7 @@ function OrthogonalityLabInner() {
               </div>
               <button
                 type="button"
-                onClick={() => setSimSeed((s) => s + 1)}
+                onClick={() => setSimSeed((s) => s === Number.MAX_SAFE_INTEGER ? 1 : s + 1)}
                 className="w-full rounded-lg bg-ozzy-cyan px-3 py-2 text-xs font-semibold text-black hover:bg-white transition-colors"
               >
                 Re-Sample 1,500 Random Pairs
@@ -353,9 +398,8 @@ function OrthogonalityLabInner() {
             <div className="ozzy-panel-green rounded-2xl p-4 space-y-2 text-xs text-ozzy-dim">
               <MathTex tex={`\\operatorname{SD}(\\cos\\theta) \\approx \\frac{1}{\\sqrt{d}} = ${(1 / Math.sqrt(dim)).toFixed(3)}`} display />
               <p>
-                In high-dimensional ML embedding spaces (d = 100–1536), almost every pair of random
-                vectors is nearly perpendicular—unlocking Johnson–Lindenstrauss projections and
-                attention orthogonality.
+                Independent isotropic random directions concentrate near 90° as dimension grows.
+                Learned embeddings may have different distributions and dependencies.
               </p>
             </div>
           </div>

@@ -1,26 +1,36 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Montserrat } from "next/font/google";
+import localFont from "next/font/local";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { AppShell } from "@/components/shell/AppShell";
 import { SITE_URL } from "@/lib/site";
 
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+const montserrat = localFont({
+  src: "./fonts/montserrat-latin.woff2",
+  weight: "500 700",
+  style: "normal",
+  display: "swap",
   variable: "--font-montserrat",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
+  weight: "400 700",
+  style: "normal",
+  display: "swap",
   variable: "--font-inter",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "400 600",
+  style: "normal",
+  display: "swap",
+  adjustFontFallback: false,
   variable: "--font-jetbrains-mono",
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", "monospace"],
 });
 
 export const metadata: Metadata = {
@@ -49,7 +59,7 @@ export const metadata: Metadata = {
     siteName: "Ozzy Tutorials Arena",
     title: "Ozzy Tutorials Arena — Interactive Linear Algebra & Data Science Labs",
     description:
-      "10 interactive dark-mode visual labs + 10 infinite seeded drills for Linear Algebra, Probability, Statistics, and Data Science. Zero-login & Canvas LMS embeddable.",
+      "Interactive visual labs and reproducible practice for Linear Algebra, Probability, Statistics, and Data Science. No login required.",
     url: SITE_URL,
   },
   twitter: {
