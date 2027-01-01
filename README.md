@@ -80,7 +80,7 @@ npm run test:notebooks
 
 ## Public study guides and private teaching resources
 
-Open /linear-algebra/learn for the study index. Its nine static topic routes have individual titles, canonical URLs and linked examples. Set NEXT_PUBLIC_SITE_URL to the approved public origin before any release build. The existing fallback is https://ozzy-arena.vercel.app. The only video reference here is the existing channel. The #experiment anchors are stable destinations for future video descriptions.
+Open /linear-algebra/learn for the study index. Its nine static topic routes have individual titles, canonical URLs and linked examples. Set NEXT_PUBLIC_SITE_URL to the approved public origin before any release build. The existing fallback is https://www.ozzytutorials.com. The only video reference here is the existing channel. The #experiment anchors are stable destinations for future video descriptions.
 
 Review on a device is off by default. When enabled, it stores topic IDs, interval levels and due dates in one local key. Clearing review deletes that key. The hub offers immediate review after a miss and 1, 3 and 7 day intervals after due checks. These are practice reminders, with no formal mastery claim.
 
