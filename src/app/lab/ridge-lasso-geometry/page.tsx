@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useRef, useState } from "react";
-import { ArrowRight, Lock, Sliders, Unlock } from "lucide-react";
+import { ArrowRight, Lock, Unlock } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
-import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
+import { LabHeader, LabProofDrawer } from "@/components/shell/LabStage";
 import { classroomPath, readDecimal, readSlider } from "@/lib/classroom";
 import {
   REGULARIZATION_PRESETS,
@@ -171,7 +171,6 @@ function RidgeLassoGeometryLabInner() {
   const [q22, setQ22] = useState(initial.q22);
   const [lambda, setLambda] = useState(initial.lambda);
   const [stageMode, setStageMode] = useState(initial.stageMode);
-  const [showQControls, setShowQControls] = useState(false);
   const [draggingOls, setDraggingOls] = useState(false);
   const [draggingPath, setDraggingPath] = useState(false);
 
@@ -394,68 +393,60 @@ function RidgeLassoGeometryLabInner() {
       className="space-y-5 min-w-0 overflow-x-clip"
     >
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-ozzy-coral mb-1">
-            <span>BR-4 · LINEAR ALGEBRA ↔ DATA SCIENCE BRIDGE</span>
-            <span className="text-ozzy-dim/50" aria-hidden="true">|</span>
-            <Link
-              href={drillHref}
-              className="text-ozzy-green hover:underline inline-flex items-center gap-1 min-h-[28px]"
-            >
-              Switch to Regularization Drill <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
-            Ridge (L₂) vs. Lasso (L₁) Regularization &amp; Sparsity Geometry
-          </h1>
-          <p className="text-xs sm:text-sm text-ozzy-dim mt-1 max-w-2xl">
-            Drag the unpenalized <strong className="text-ozzy-coral">β_OLS</strong> optimum against the smooth cyan{" "}
+      <LabHeader
+        trackLabel="BR-4 · Linear Algebra ↔ Data Science"
+        drillHref={drillHref}
+        drillLabel="Switch to Regularization Drill"
+        title="Ridge (L₂) vs. Lasso (L₁) Regularization & Sparsity Geometry"
+        subtitle={
+          <>
+            Drag <strong className="text-ozzy-coral">β_OLS</strong> against the smooth cyan{" "}
             <strong className="text-ozzy-cyan">L₂ disk</strong> and sharp green{" "}
             <strong className="text-ozzy-green">L₁ diamond</strong> to watch exact zero-locking occur at the corners.
-          </p>
-        </div>
-        <div className="shrink-0">
-          <ShareEmbedBar
-            statePath={statePath}
-            stageMode={stageMode}
-            onToggleStageMode={() => setStageMode((v) => !v)}
-            onReset={resetAll}
-          />
-        </div>
-      </div>
+          </>
+        }
+        statePath={statePath}
+        stageMode={stageMode}
+        onToggleStageMode={() => setStageMode((v) => !v)}
+        onReset={resetAll}
+      />
 
-      {/* Presets & Corner-Lock Status Strip */}
-      <div className="ozzy-panel rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Regularization scenario presets">
-          {REGULARIZATION_PRESET_ORDER.map((id) => {
-            const preset = REGULARIZATION_PRESETS[id];
-            const active = presetId === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => applyPreset(id)}
-                className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-mono font-semibold transition-colors motion-reduce:transition-none ${
-                  active
-                    ? "border-ozzy-cyan bg-ozzy-cyan/20 text-white"
-                    : "border-white/15 bg-black/60 text-ozzy-dim hover:text-white hover:border-ozzy-cyan/40"
-                }`}
-              >
-                {preset.shortLabel}
-              </button>
-            );
-          })}
+      {/* Compact Preset & Corner-Lock Toolbar */}
+      <div className="ozzy-panel rounded-2xl px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Regularization scenario presets">
+            {REGULARIZATION_PRESET_ORDER.map((id) => {
+              const preset = REGULARIZATION_PRESETS[id];
+              const active = presetId === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => applyPreset(id)}
+                  className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-mono font-medium transition-colors motion-reduce:transition-none ${
+                    active
+                      ? "border-white/25 bg-ozzy-elevated text-white"
+                      : "border-white/[0.08] bg-transparent text-ozzy-dim hover:text-white hover:bg-white/[0.04]"
+                  }`}
+                >
+                  {preset.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+          <span className="hidden xl:inline text-xs text-ozzy-dim truncate">
+            {lockedAxisText}
+          </span>
         </div>
 
         <div
           role="status"
           aria-live="polite"
-          className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-mono font-bold self-start md:self-auto ${
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-mono font-semibold self-start lg:self-auto shrink-0 ${
             cornerLock || allZeroLock
-              ? "border-ozzy-green/60 bg-ozzy-green/15 text-ozzy-green"
-              : "border-ozzy-cyan/35 bg-ozzy-cyan/10 text-ozzy-cyan"
+              ? "border-ozzy-green/45 bg-ozzy-green/10 text-ozzy-green"
+              : "border-white/15 bg-ozzy-elevated/70 text-ozzy-cyan"
           }`}
         >
           {cornerLock ? (
@@ -478,18 +469,18 @@ function RidgeLassoGeometryLabInner() {
       </div>
 
       {/* Dual Synchronized SVG Canvases */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-w-0">
         {/* (a) Constraint Ball & RSS Contour Canvas */}
-        <section className="ozzy-panel rounded-2xl p-4 space-y-3 min-w-0" aria-label="Constraint ball and RSS contour visualization">
+        <section className="ozzy-panel rounded-2xl p-3.5 space-y-2.5 min-w-0" aria-label="Constraint ball and RSS contour visualization">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <span className="text-white font-semibold">
+            <span className="text-ozzy-ink font-semibold">
               (a) Constraint Balls &amp; RSS Contours
             </span>
-            <span className="text-ozzy-coral">Drag β_OLS or use arrow keys</span>
+            <span className="text-ozzy-dim">Drag β_OLS or use arrow keys</span>
           </div>
 
           <div
-            className="rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden aspect-square max-w-full"
+            className="ozzy-stage rounded-xl overflow-hidden aspect-square max-h-[430px] mx-auto w-full"
             style={{ touchAction: "none" }}
           >
             <svg
@@ -923,16 +914,16 @@ function RidgeLassoGeometryLabInner() {
         </section>
 
         {/* (b) Coefficient Shrinkage Path */}
-        <section className="ozzy-panel rounded-2xl p-4 space-y-3 min-w-0" aria-label="Coefficient shrinkage path visualization">
+        <section className="ozzy-panel rounded-2xl p-3.5 space-y-2.5 min-w-0" aria-label="Coefficient shrinkage path visualization">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <span className="text-white font-semibold">
+            <span className="text-ozzy-ink font-semibold">
               (b) Coefficient Shrinkage Path β(λ)
             </span>
-            <span className="text-ozzy-cyan">Tap/drag chart to scrub λ</span>
+            <span className="text-ozzy-dim">Tap/drag chart to scrub λ</span>
           </div>
 
           <div
-            className="rounded-xl bg-black border border-ozzy-green/25 overflow-hidden max-w-full"
+            className="ozzy-stage rounded-xl overflow-hidden max-w-full"
             style={{ touchAction: "none" }}
           >
             <svg
@@ -1204,197 +1195,204 @@ function RidgeLassoGeometryLabInner() {
         </section>
       </div>
 
-      {/* Controls: OLS numeric inputs + collapsible Q curvature panel */}
+      {/* Primary Controls & Compact Live Readout */}
       <div className="ozzy-panel rounded-2xl p-4 space-y-4 min-w-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs font-mono">
-              <label htmlFor="rl-b1-num" className="text-ozzy-dim">
-                Unpenalized <span className="text-white">β_OLS,1</span>
-              </label>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                <label htmlFor="rl-b1-num" className="text-ozzy-dim">
+                  Unpenalized <span className="text-ozzy-ink">β_OLS,1</span>
+                </label>
+                <input
+                  id="rl-b1-num"
+                  type="number"
+                  aria-label="OLS coefficient beta 1 numeric input"
+                  min={-OLS_LIMIT}
+                  max={OLS_LIMIT}
+                  step={0.05}
+                  value={ols[0]}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    if (Number.isFinite(v)) {
+                      setOls(([, y]) => [clamp(roundStep(v, 0.05), -OLS_LIMIT, OLS_LIMIT), y]);
+                    }
+                  }}
+                  className="w-20 rounded-lg bg-ozzy-stage border border-white/15 px-2 py-1 text-xs font-mono text-ozzy-ink tabular-nums min-h-[38px]"
+                />
+              </div>
               <input
-                id="rl-b1-num"
-                type="number"
-                aria-label="OLS coefficient beta 1 numeric input"
+                type="range"
+                aria-label="OLS coefficient beta 1"
+                className="ozzy-slider"
                 min={-OLS_LIMIT}
                 max={OLS_LIMIT}
                 step={0.05}
                 value={ols[0]}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (Number.isFinite(v)) {
-                    setOls(([, y]) => [clamp(roundStep(v, 0.05), -OLS_LIMIT, OLS_LIMIT), y]);
-                  }
-                }}
-                className="w-20 rounded-lg bg-black border border-ozzy-cyan/40 px-2 py-1 text-xs font-mono text-white tabular-nums min-h-[44px]"
+                onChange={(e) => setOls(([, y]) => [Number(e.target.value), y])}
               />
             </div>
-            <input
-              type="range"
-              aria-label="OLS coefficient beta 1"
-              className="ozzy-slider"
-              min={-OLS_LIMIT}
-              max={OLS_LIMIT}
-              step={0.05}
-              value={ols[0]}
-              onChange={(e) => setOls(([, y]) => [Number(e.target.value), y])}
-            />
-          </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs font-mono">
-              <label htmlFor="rl-b2-num" className="text-ozzy-dim">
-                Unpenalized <span className="text-white">β_OLS,2</span>
-              </label>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                <label htmlFor="rl-b2-num" className="text-ozzy-dim">
+                  Unpenalized <span className="text-ozzy-ink">β_OLS,2</span>
+                </label>
+                <input
+                  id="rl-b2-num"
+                  type="number"
+                  aria-label="OLS coefficient beta 2 numeric input"
+                  min={-OLS_LIMIT}
+                  max={OLS_LIMIT}
+                  step={0.05}
+                  value={ols[1]}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    if (Number.isFinite(v)) {
+                      setOls(([x]) => [x, clamp(roundStep(v, 0.05), -OLS_LIMIT, OLS_LIMIT)]);
+                    }
+                  }}
+                  className="w-20 rounded-lg bg-ozzy-stage border border-white/15 px-2 py-1 text-xs font-mono text-ozzy-ink tabular-nums min-h-[38px]"
+                />
+              </div>
               <input
-                id="rl-b2-num"
-                type="number"
-                aria-label="OLS coefficient beta 2 numeric input"
+                type="range"
+                aria-label="OLS coefficient beta 2"
+                className="ozzy-slider"
                 min={-OLS_LIMIT}
                 max={OLS_LIMIT}
                 step={0.05}
                 value={ols[1]}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (Number.isFinite(v)) {
-                    setOls(([x]) => [x, clamp(roundStep(v, 0.05), -OLS_LIMIT, OLS_LIMIT)]);
-                  }
-                }}
-                className="w-20 rounded-lg bg-black border border-ozzy-cyan/40 px-2 py-1 text-xs font-mono text-white tabular-nums min-h-[44px]"
+                onChange={(e) => setOls(([x]) => [x, Number(e.target.value)])}
               />
             </div>
-            <input
-              type="range"
-              aria-label="OLS coefficient beta 2"
-              className="ozzy-slider"
-              min={-OLS_LIMIT}
-              max={OLS_LIMIT}
-              step={0.05}
-              value={ols[1]}
-              onChange={(e) => setOls(([x]) => [x, Number(e.target.value)])}
-            />
           </div>
-        </div>
 
-        <div className="pt-2 border-t border-white/10">
-          <button
-            type="button"
-            aria-expanded={showQControls}
-            onClick={() => setShowQControls((v) => !v)}
-            className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border border-ozzy-cyan/35 bg-ozzy-cyan/10 px-3.5 py-2 text-xs font-mono font-semibold text-ozzy-cyan hover:bg-ozzy-cyan hover:text-black transition-colors motion-reduce:transition-none"
-          >
-            <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
-            {showQControls ? "Hide Curvature Matrix Q Controls" : "Adjust Feature Correlation & Q Curvature"}
-          </button>
-
-          {showQControls && (
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
-              <label className="space-y-1.5 text-ozzy-dim">
-                <span>
-                  Correlation r = <strong className="text-white tabular-nums">{corr.toFixed(2)}</strong>
-                  {Math.abs(corr) > 0.9999 ? " (singular!)" : ""}
-                </span>
-                <input
-                  type="range"
-                  aria-label="Feature correlation r"
-                  className="ozzy-slider ozzy-slider-green"
-                  min={-1}
-                  max={1}
-                  step={0.01}
-                  value={corr}
-                  onChange={(e) => setCorrelation(Number(e.target.value))}
-                />
-              </label>
-
-              <label className="space-y-1.5 text-ozzy-dim">
-                <span>
-                  Curvature q₁₁ = <strong className="text-white tabular-nums">{q11.toFixed(2)}</strong>
-                </span>
-                <input
-                  type="range"
-                  aria-label="Curvature diagonal entry q11"
-                  className="ozzy-slider"
-                  min={0.2}
-                  max={4}
-                  step={0.1}
-                  value={q11}
-                  onChange={(e) => setDiagCurvature("q11", Number(e.target.value))}
-                />
-              </label>
-
-              <label className="space-y-1.5 text-ozzy-dim">
-                <span>
-                  Curvature q₂₂ = <strong className="text-white tabular-nums">{q22.toFixed(2)}</strong>
-                </span>
-                <input
-                  type="range"
-                  aria-label="Curvature diagonal entry q22"
-                  className="ozzy-slider"
-                  min={0.2}
-                  max={4}
-                  step={0.1}
-                  value={q22}
-                  onChange={(e) => setDiagCurvature("q22", Number(e.target.value))}
-                />
-              </label>
+          <div className="lg:col-span-6 grid grid-cols-3 gap-2.5 text-xs font-mono">
+            <div className="rounded-xl bg-ozzy-stage border border-white/[0.08] px-3 py-2 min-w-0">
+              <div className="text-[10px] uppercase tracking-wider text-ozzy-dim">Ridge (L₂)</div>
+              <div className="text-ozzy-cyan text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate">
+                ({fmtExact(ridge[0])}, {fmtExact(ridge[1])})
+              </div>
             </div>
-          )}
+            <div className="rounded-xl bg-ozzy-stage border border-white/[0.08] px-3 py-2 min-w-0">
+              <div className="text-[10px] uppercase tracking-wider text-ozzy-dim">Lasso (L₁)</div>
+              <div className="text-ozzy-green text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate">
+                ({fmtExact(lasso[0])}, {fmtExact(lasso[1])})
+              </div>
+            </div>
+            <div className="rounded-xl bg-ozzy-stage border border-white/[0.08] px-3 py-2 min-w-0">
+              <div className="text-[10px] uppercase tracking-wider text-ozzy-dim">λ_max / κ</div>
+              <div className="text-ozzy-ink text-xs sm:text-sm font-bold tabular-nums mt-0.5 truncate">
+                {lambdaMax.toFixed(2)} / {Number.isFinite(condNum) ? condNum.toFixed(1) : "∞"}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Exact Readouts & KKT Optimality Verification */}
-      <div className="ozzy-panel-green rounded-2xl p-4 sm:p-5 space-y-4 min-w-0">
-        <div className="overflow-x-auto">
+      {/* Progressive-Disclosure Proof, KKT Diagnostics & Q Curvature Drawer */}
+      <LabProofDrawer
+        title="Mathematical Proof, KKT Optimality & Q Curvature Controls"
+        badge={kkt.ok ? "KKT VERIFIED ✓" : "KKT CHECK"}
+        badgeTone={kkt.ok ? "green" : "coral"}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
+          <label className="space-y-1.5 text-ozzy-dim">
+            <span>
+              Correlation r = <strong className="text-ozzy-ink tabular-nums">{corr.toFixed(2)}</strong>
+              {Math.abs(corr) > 0.9999 ? " (singular!)" : ""}
+            </span>
+            <input
+              type="range"
+              aria-label="Feature correlation r"
+              className="ozzy-slider ozzy-slider-green"
+              min={-1}
+              max={1}
+              step={0.01}
+              value={corr}
+              onChange={(e) => setCorrelation(Number(e.target.value))}
+            />
+          </label>
+
+          <label className="space-y-1.5 text-ozzy-dim">
+            <span>
+              Curvature q₁₁ = <strong className="text-ozzy-ink tabular-nums">{q11.toFixed(2)}</strong>
+            </span>
+            <input
+              type="range"
+              aria-label="Curvature diagonal entry q11"
+              className="ozzy-slider"
+              min={0.2}
+              max={4}
+              step={0.1}
+              value={q11}
+              onChange={(e) => setDiagCurvature("q11", Number(e.target.value))}
+            />
+          </label>
+
+          <label className="space-y-1.5 text-ozzy-dim">
+            <span>
+              Curvature q₂₂ = <strong className="text-ozzy-ink tabular-nums">{q22.toFixed(2)}</strong>
+            </span>
+            <input
+              type="range"
+              aria-label="Curvature diagonal entry q22"
+              className="ozzy-slider"
+              min={0.2}
+              max={4}
+              step={0.1}
+              value={q22}
+              onChange={(e) => setDiagCurvature("q22", Number(e.target.value))}
+            />
+          </label>
+        </div>
+
+        <div className="pt-3 border-t border-white/[0.07] overflow-x-auto">
           <MathTex tex={liveFormulaTex} display />
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono">
-          <div className="rounded-xl bg-black/75 border border-ozzy-cyan/30 p-3 min-w-0">
-            <div className="text-ozzy-dim">Ridge β̂ (L₂)</div>
+          <div className="rounded-xl bg-ozzy-stage border border-white/[0.08] p-3 min-w-0">
+            <div className="text-ozzy-dim">Ridge Norm ‖β̂‖₂</div>
             <div className="text-ozzy-cyan text-sm font-bold tabular-nums mt-1">
-              ({fmtExact(ridge[0])}, {fmtExact(ridge[1])})
-            </div>
-            <div className="text-[11px] text-ozzy-dim/80 mt-0.5 tabular-nums">
-              ‖β̂‖₂ = {ridgeRad.toFixed(3)}
+              {ridgeRad.toFixed(3)}
             </div>
           </div>
 
-          <div className="rounded-xl bg-black/75 border border-ozzy-green/35 p-3 min-w-0">
-            <div className="text-ozzy-dim">Lasso β̂ (L₁)</div>
+          <div className="rounded-xl bg-ozzy-stage border border-white/[0.08] p-3 min-w-0">
+            <div className="text-ozzy-dim">Lasso Norm ‖β̂‖₁</div>
             <div className="text-ozzy-green text-sm font-bold tabular-nums mt-1">
-              ({fmtExact(lasso[0])}, {fmtExact(lasso[1])})
-            </div>
-            <div className="text-[11px] text-ozzy-dim/80 mt-0.5 tabular-nums">
-              ‖β̂‖₁ = {lassoRad.toFixed(3)}
+              {lassoRad.toFixed(3)}
             </div>
           </div>
 
-          <div className="rounded-xl bg-black/75 border border-white/10 p-3 min-w-0">
-            <div className="text-ozzy-dim">λ_max &amp; κ(Q)</div>
-            <div className="text-white text-sm font-bold tabular-nums mt-1">
-              λ_max = {lambdaMax.toFixed(2)}
+          <div className="rounded-xl bg-ozzy-stage border border-white/[0.08] p-3 min-w-0">
+            <div className="text-ozzy-dim">Condition κ(Q)</div>
+            <div className="text-ozzy-ink text-sm font-bold tabular-nums mt-1">
+              {Number.isFinite(condNum) ? condNum.toFixed(2) : "∞ (singular)"}
             </div>
-            <div className="text-[11px] text-ozzy-dim/80 mt-0.5 tabular-nums">
-              r = {corr.toFixed(2)} · κ = {Number.isFinite(condNum) ? condNum.toFixed(1) : "∞ (singular)"}
+            <div className="text-[11px] text-ozzy-dim mt-0.5 tabular-nums">
+              r = {corr.toFixed(2)}
             </div>
           </div>
 
-          <div className="rounded-xl bg-black/75 border border-white/10 p-3 min-w-0">
+          <div className="rounded-xl bg-ozzy-stage border border-white/[0.08] p-3 min-w-0">
             <div className="text-ozzy-dim">Exact KKT Check</div>
             <div className={`text-sm font-bold tabular-nums mt-1 ${kkt.ok ? "text-ozzy-green" : "text-ozzy-coral"}`}>
               {kkt.ok ? "VERIFIED ✓" : "VIOLATION"}
             </div>
-            <div className="text-[11px] text-ozzy-dim/80 mt-0.5 tabular-nums">
+            <div className="text-[11px] text-ozzy-dim mt-0.5 tabular-nums">
               max |err| = {fmtSci(kkt.maxViolation)}
             </div>
           </div>
         </div>
 
         <p className="text-xs sm:text-sm text-ozzy-dim leading-relaxed">
-          <strong className="text-white">{REGULARIZATION_PRESETS[presetId].label}:</strong>{" "}
+          <strong className="text-ozzy-ink">{REGULARIZATION_PRESETS[presetId].label}:</strong>{" "}
           {REGULARIZATION_PRESETS[presetId].description} {lockedAxisText}.
         </p>
-      </div>
+      </LabProofDrawer>
     </div>
   );
 }

@@ -10,13 +10,17 @@ const config: Config = {
     extend: {
       colors: {
         ozzy: {
-          bg: "#000000",
-          panel: "#06090F",
+          stage: "#030509",
+          bg: "#070A10",
+          panel: "#0D121C",
+          elevated: "#141C2B",
+          ink: "#ECF2FA",
           cyan: "#00D9FF",
           coral: "#FF5C8A",
           green: "#00FF88",
-          muted: "#556070",
-          dim: "#ADBED9",
+          amber: "#FFCD72",
+          muted: "#64748B",
+          dim: "#9FB0C7",
         },
       },
       fontFamily: {
@@ -25,9 +29,9 @@ const config: Config = {
         mono: ["var(--font-jetbrains-mono)", "monospace"],
       },
       boxShadow: {
-        "glow-cyan": "0 0 20px rgba(0, 217, 255, 0.25)",
-        "glow-green": "0 0 20px rgba(0, 255, 136, 0.25)",
-        "glow-coral": "0 0 20px rgba(255, 92, 138, 0.25)",
+        "glow-cyan": "0 0 18px rgba(0, 217, 255, 0.18)",
+        "glow-green": "0 0 18px rgba(0, 255, 136, 0.18)",
+        "glow-coral": "0 0 18px rgba(255, 92, 138, 0.18)",
       },
     },
   },

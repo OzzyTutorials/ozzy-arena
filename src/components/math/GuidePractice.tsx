@@ -5,7 +5,7 @@ import Link from "next/link";
 import {guides,paths,readBook,reviewKey,schedule,type Guide,type RecordBook} from "@/lib/guides";
 import {readStorageItem,removeStorageItem,writeStorageItem} from "@/lib/progressStore";
 
-const button="rounded-lg border border-white/30 px-4 py-3 hover:border-ozzy-cyan aria-pressed:border-ozzy-cyan aria-pressed:bg-ozzy-cyan/10 aria-pressed:text-ozzy-cyan";
+const button="min-h-[44px] rounded-xl border border-white/12 bg-ozzy-elevated/60 px-4 py-3 text-ozzy-ink hover:border-ozzy-cyan/50 hover:bg-ozzy-elevated aria-pressed:border-ozzy-cyan aria-pressed:bg-ozzy-cyan/10 aria-pressed:text-ozzy-cyan transition-colors";
 
 function useBook(){
   const [book,setBook]=useState<RecordBook>({});
@@ -61,11 +61,11 @@ export function Library(){
       <h2 id="find-topic" className="text-2xl font-semibold">Find a topic</h2>
       <div className="flex gap-3 flex-wrap items-center">
         <label className="flex-1 min-w-0 basis-60">Search the guides
-          <input type="search" placeholder="Try Gaussian elimination or rank" className="mt-2 w-full rounded-lg border border-white/40 bg-black p-3"
+          <input type="search" placeholder="Try Gaussian elimination or rank" className="mt-2 w-full rounded-lg border border-white/15 bg-ozzy-stage px-3 py-2.5 text-ozzy-ink placeholder:text-ozzy-muted"
             value={query} onChange={e=>search(e.target.value)}/>
         </label>
         <label>Learning path
-          <select className="mt-2 block max-w-full rounded-lg border border-white/40 bg-black p-3" value={filter} onChange={e=>select(e.target.value)}>
+          <select className="mt-2 block max-w-full rounded-lg border border-white/15 bg-ozzy-stage px-3 py-2.5 text-ozzy-ink" value={filter} onChange={e=>select(e.target.value)}>
             {["All topics",...paths.map(row=>row[0])].map(t=><option key={t}>{t}</option>)}
           </select>
         </label>

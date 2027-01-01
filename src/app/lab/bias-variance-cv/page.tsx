@@ -1,18 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   RefreshCw,
   ShieldCheck,
   Sliders,
 } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
-import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
+import { LabHeader, LabProofDrawer } from "@/components/shell/LabStage";
 import {
   BIAS_VARIANCE_PRESETS,
   BIAS_VARIANCE_PRESET_ORDER,
@@ -328,97 +326,83 @@ function BiasVarianceCvLabInner() {
       className="space-y-5 min-w-0 overflow-x-clip"
     >
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-ozzy-coral mb-1">
-            <span>BR-5 · GENERALIZATION &amp; QR REGRESSION</span>
-            <span className="text-ozzy-dim/50" aria-hidden="true">|</span>
-            <Link
-              href={drillHref}
-              className="text-ozzy-green hover:underline inline-flex items-center gap-1 min-h-[28px]"
-            >
-              Switch to Generalization Drill <ArrowRight className="w-3 h-3" aria-hidden="true" />
-            </Link>
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
-            Bias–Variance Tradeoff, QR Polynomials &amp; CV Data Leakage
-          </h1>
-          <p className="text-xs sm:text-sm text-ozzy-dim mt-1 max-w-2xl">
+      <LabHeader
+        trackLabel="BR-5 · Generalization & QR Regression"
+        drillHref={drillHref}
+        drillLabel="Switch to Generalization Drill"
+        title="Bias–Variance Tradeoff, QR Polynomials & CV Data Leakage"
+        subtitle={
+          <>
             Watch Householder QR polynomials trade <strong className="text-ozzy-green">Bias²</strong> for{" "}
             <strong className="text-ozzy-coral">Variance</strong> above the{" "}
-            <strong className="text-ozzy-cyan">σ² floor</strong> — then catch how pre-split feature screening fakes high R² on pure noise.
-          </p>
-        </div>
-        <div className="shrink-0">
-          <ShareEmbedBar
-            statePath={statePath}
-            stageMode={stageMode}
-            onToggleStageMode={() => setStageMode((v) => !v)}
-            onReset={resetAll}
-          />
-        </div>
-      </div>
+            <strong className="text-ozzy-cyan">σ² floor</strong> — then catch how pre-split screening fakes R² on pure noise.
+          </>
+        }
+        statePath={statePath}
+        stageMode={stageMode}
+        onToggleStageMode={() => setStageMode((v) => !v)}
+        onReset={resetAll}
+      />
 
-      {/* Preset Tabs & Live Regime Pill */}
-      <div className="ozzy-panel rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 min-w-0">
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="tablist"
-          aria-label="Bias-variance and cross-validation presets"
-        >
-          {BIAS_VARIANCE_PRESET_ORDER.map((id) => {
-            const p = BIAS_VARIANCE_PRESETS[id];
-            const active = presetId === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => applyPreset(id)}
-                className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-mono font-semibold transition-colors motion-reduce:transition-none ${
-                  active
-                    ? id === "cv-leakage-trap"
-                      ? "border-ozzy-coral bg-ozzy-coral/20 text-white"
-                      : id === "sweet-spot"
-                      ? "border-ozzy-green bg-ozzy-green/20 text-white"
-                      : "border-ozzy-cyan bg-ozzy-cyan/20 text-white"
-                    : "border-white/15 bg-black/60 text-ozzy-dim hover:text-white hover:border-ozzy-cyan/40"
-                }`}
-              >
-                {p.shortLabel}
-              </button>
-            );
-          })}
+      {/* Merged Preset Tabs, Active Takeaway & Seed Control */}
+      <div className="ozzy-panel rounded-2xl px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="tablist"
+            aria-label="Bias-variance and cross-validation presets"
+          >
+            {BIAS_VARIANCE_PRESET_ORDER.map((id) => {
+              const p = BIAS_VARIANCE_PRESETS[id];
+              const active = presetId === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => applyPreset(id)}
+                  className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-mono font-medium transition-colors motion-reduce:transition-none ${
+                    active
+                      ? "border-white/25 bg-ozzy-elevated text-white"
+                      : "border-white/[0.08] bg-transparent text-ozzy-dim hover:text-white hover:bg-white/[0.04]"
+                  }`}
+                >
+                  {p.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+          <span
+            className={`hidden xl:inline text-xs truncate ${
+              isCvMode ? "text-ozzy-coral" : "text-ozzy-dim"
+            }`}
+          >
+            {activePreset.title}
+          </span>
         </div>
 
         <button
           type="button"
           onClick={() => setSeed(randomSeedTag())}
-          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-ozzy-cyan/35 bg-ozzy-cyan/10 px-3.5 py-2 text-xs font-mono font-semibold text-ozzy-cyan hover:bg-ozzy-cyan hover:text-black transition-colors motion-reduce:transition-none self-start md:self-auto"
+          className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-ozzy-elevated/80 px-3 py-1.5 text-xs font-mono font-medium text-ozzy-ink hover:border-white/25 hover:text-white transition-colors motion-reduce:transition-none self-start lg:self-auto shrink-0"
         >
-          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+          <RefreshCw className="w-3.5 h-3.5 text-ozzy-cyan" aria-hidden="true" />
           New Seed ({seed})
         </button>
-      </div>
-
-      {/* Mode Banner */}
-      <div className={`rounded-xl px-4 py-3 text-xs sm:text-sm ${isCvMode ? "ozzy-panel-coral" : "ozzy-panel"}`}>
-        <p className="text-white font-medium">{activePreset.title}</p>
-        <p className="text-ozzy-dim mt-0.5">{activePreset.description}</p>
       </div>
 
       {!isCvMode && polySim ? (
         <>
           {/* Dual Polynomial SVGs */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 min-w-0">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-w-0">
             {/* (a) Spaghetti Plot */}
             <section
-              className="ozzy-panel rounded-2xl p-4 space-y-3 min-w-0"
+              className="ozzy-panel rounded-2xl p-3.5 space-y-2.5 min-w-0"
               aria-label="Resampled QR polynomial spaghetti plot"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-white font-semibold">
+                <span className="text-ozzy-ink font-semibold">
                   (a) Resampled QR Fits (d = {degree}, n = {sampleN}
                   {ridgeLambda > 0 ? `, λ = ${ridgeLambda}` : ""})
                 </span>
@@ -427,7 +411,7 @@ function BiasVarianceCvLabInner() {
                 </span>
               </div>
 
-              <div className="rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden">
+              <div className="ozzy-stage rounded-xl overflow-hidden">
                 <svg
                   role="img"
                   aria-label={`Spaghetti plot of ${polySim.curves.length} resampled degree-${degree} Householder QR polynomials around true signal sin(pi x) + 0.35x. Bias squared is ${fmt(polySim.biasSq)}, variance is ${fmt(polySim.variance)}, irreducible noise variance is ${fmt(polySim.noiseVar)}.`}
@@ -584,11 +568,11 @@ function BiasVarianceCvLabInner() {
 
             {/* (b) Degree vs MSE U-Curve */}
             <section
-              className="ozzy-panel rounded-2xl p-4 space-y-3 min-w-0"
+              className="ozzy-panel rounded-2xl p-3.5 space-y-2.5 min-w-0"
               aria-label="Degree versus mean squared error U-curve"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-white font-semibold">
+                <span className="text-ozzy-ink font-semibold">
                   (b) Degree vs. MSE U-Curve
                 </span>
                 <span className="text-ozzy-green">
@@ -597,7 +581,7 @@ function BiasVarianceCvLabInner() {
                 </span>
               </div>
 
-              <div className="rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden">
+              <div className="ozzy-stage rounded-xl overflow-hidden">
                 <svg
                   role="img"
                   aria-label={`U-curve plotting expected test MSE, mean training MSE, bias squared, and irreducible noise floor ${fmt(polySim.noiseVar)} across polynomial degrees 0 to ${uStats.maxDeg}. Lowest test MSE occurs at degree ${uStats.bestDeg}.`}
@@ -1074,12 +1058,12 @@ function BiasVarianceCvLabInner() {
           {/* Dual CV SVGs */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 min-w-0">
             {/* (a) Fold-by-Fold R^2 */}
-            <section className="ozzy-panel rounded-2xl p-4 space-y-3 min-w-0" aria-label="Fold-by-fold R squared comparison">
+            <section className="ozzy-panel rounded-2xl p-3.5 space-y-2.5 min-w-0" aria-label="Fold-by-fold R squared comparison">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-white font-semibold">(a) Out-of-Sample R² by Fold</span>
+                <span className="text-ozzy-ink font-semibold">(a) Out-of-Sample R² by Fold</span>
                 <span className="text-ozzy-dim">Dashed line = True R² = 0</span>
               </div>
-              <div className="rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden">
+              <div className="ozzy-stage rounded-xl overflow-hidden">
                 <svg
                   role="img"
                   aria-label={`Grouped bar chart comparing Leaky CV R-squared ${fmtSigned(cvSim.leakyR2, 2)} versus Clean CV R-squared ${fmtSigned(cvSim.cleanR2, 2)} across ${cvSim.folds} folds on pure independent noise where true R-squared is zero.`}
@@ -1213,16 +1197,16 @@ function BiasVarianceCvLabInner() {
             </section>
 
             {/* (b) Spurious Correlation Spectrum */}
-            <section className="ozzy-panel rounded-2xl p-4 space-y-3 min-w-0" aria-label="Spurious correlation spectrum across noise features">
+            <section className="ozzy-panel rounded-2xl p-3.5 space-y-2.5 min-w-0" aria-label="Spurious correlation spectrum across noise features">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-white font-semibold">
+                <span className="text-ozzy-ink font-semibold">
                   (b) Cherry-Picked Noise Correlations
                 </span>
                 <span className="text-ozzy-coral">
                   max |r| = {fmt(cvSim.sortedAbsCorrs[0] ?? 0, 3)}
                 </span>
               </div>
-              <div className="rounded-xl bg-black border border-ozzy-cyan/20 overflow-hidden">
+              <div className="ozzy-stage rounded-xl overflow-hidden">
                 <svg
                   role="img"
                   aria-label={`Sorted absolute Pearson correlations between ${cvSim.nNoiseFeatures} pure-noise features and target Y. Top ${cvSim.topK} features highlighted in coral were cherry-picked by the leaky pre-split screening pipeline, reaching maximum correlation ${fmt(cvSim.sortedAbsCorrs[0] ?? 0, 2)} purely by chance.`}
@@ -1411,11 +1395,22 @@ function BiasVarianceCvLabInner() {
         </>
       ) : null}
 
-      {/* Formula / Concept Summary */}
-      <section className="ozzy-panel rounded-2xl p-4 sm:p-5 space-y-2 min-w-0">
-        <div className="text-xs font-mono text-ozzy-cyan font-semibold">
-          WHY HOUSEHOLDER QR? (NO NORMAL EQUATIONS)
-        </div>
+      {/* Progressive-Disclosure Householder QR & Identity Drawer */}
+      <LabProofDrawer
+        title="Householder QR Stability & Decomposition Identity"
+        badge={
+          polySim
+            ? breakdown.identityOk
+              ? "IDENTITY VERIFIED ✓"
+              : "CHECK"
+            : "HOUSEHOLDER QR"
+        }
+        badgeTone={polySim && !breakdown.identityOk ? "coral" : "green"}
+      >
+        <p className="text-xs sm:text-sm text-ozzy-dim leading-relaxed">
+          <strong className="text-ozzy-ink">{activePreset.title}:</strong>{" "}
+          {activePreset.description}
+        </p>
         <div className="overflow-x-auto">
           <MathTex
             tex={`\\begin{bmatrix}V\\\\\\sqrt{\\lambda}\\,I\\end{bmatrix} = QR \\implies R\\hat{c} = Q_1^\\top \\begin{bmatrix}y\\\\0\\end{bmatrix}, \\qquad u = \\frac{x - \\text{meanX}}{\\text{halfRange}} \\in [-1, 1]`}
@@ -1423,10 +1418,10 @@ function BiasVarianceCvLabInner() {
           />
         </div>
         <p className="text-xs sm:text-sm text-ozzy-dim leading-relaxed">
-          Forming <code className="text-white">VᵀV</code> squares the Vandermonde condition number κ(V)², destroying precision for high-degree polynomials.
+          Forming <code className="text-ozzy-ink">VᵀV</code> squares the Vandermonde condition number κ(V)², destroying precision for high-degree polynomials.
           Direct augmented Householder QR keeps conditioning at κ(V) while embedding Ridge regularization identically.
         </p>
-      </section>
+      </LabProofDrawer>
     </div>
   );
 }

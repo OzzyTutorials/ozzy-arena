@@ -48,23 +48,25 @@ export function ShareEmbedBar({
     }
   };
 
-
-
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       <button
         type="button"
         onClick={handleCopyLink}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-ozzy-cyan/35 bg-ozzy-cyan/10 px-3 py-1.5 text-xs font-medium text-ozzy-cyan hover:bg-ozzy-cyan/20 transition-colors"
+        className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+          copiedType === "link"
+            ? "border-ozzy-green/45 bg-ozzy-green/10 text-ozzy-green"
+            : "border-white/12 bg-ozzy-elevated/80 text-ozzy-dim hover:text-white hover:border-white/25"
+        }`}
       >
         {copiedType === "link" ? (
           <>
-            <Check className="w-3.5 h-3.5 text-ozzy-green" />
+            <Check className="w-3.5 h-3.5 text-ozzy-green" aria-hidden="true" />
             <span className="text-ozzy-green">Link Copied!</span>
           </>
         ) : (
           <>
-            <Link2 className="w-3.5 h-3.5" />
+            <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
             Copy link
           </>
         )}
@@ -73,21 +75,21 @@ export function ShareEmbedBar({
       <button
         type="button"
         onClick={onToggleStageMode}
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+        className={`inline-flex items-center gap-1.5 min-h-[36px] rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
           stageMode
-            ? "border-ozzy-green/50 bg-ozzy-green/15 text-ozzy-green"
-            : "border-white/15 bg-white/5 text-ozzy-dim hover:text-white hover:border-white/30"
+            ? "border-ozzy-green/45 bg-ozzy-green/15 text-ozzy-green"
+            : "border-white/12 bg-ozzy-elevated/80 text-ozzy-dim hover:text-white hover:border-white/25"
         }`}
         title="Enlarge diagrams and formulas for presentation"
       >
         {stageMode ? (
           <>
-            <Minimize2 className="w-3.5 h-3.5" />
+            <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
             Exit Stage Mode
           </>
         ) : (
           <>
-            <Maximize2 className="w-3.5 h-3.5" />
+            <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
             Stage Mode
           </>
         )}
@@ -97,10 +99,10 @@ export function ShareEmbedBar({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-ozzy-dim hover:text-white hover:border-white/30 transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[36px] rounded-lg border border-white/12 bg-ozzy-elevated/80 px-2.5 py-1.5 text-xs font-medium text-ozzy-dim hover:text-white hover:border-white/25 transition-colors"
           title={resetLabel}
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           {resetLabel}
         </button>
       )}

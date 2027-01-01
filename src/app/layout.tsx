@@ -110,7 +110,7 @@ export default function RootLayout({
       lang="en"
       className={`dark ${montserrat.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="font-sans antialiased bg-black text-white selection:bg-ozzy-cyan/30 selection:text-white">
+      <body className="font-sans antialiased bg-ozzy-bg text-ozzy-ink selection:bg-ozzy-cyan/30 selection:text-white">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

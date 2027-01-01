@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { createContext, Fragment, Suspense, useState } from "react";
-import { ExternalLink, Flame, Home, Play, Sparkles } from "lucide-react";
+import { createContext, Fragment, Suspense, useEffect, useState } from "react";
+import { ExternalLink, Flame, Home, Menu, Play, Sparkles, X } from "lucide-react";
 import { YOUTUBE_CHANNEL_URL } from "@/lib/catalog";
 import { getRouteStructuredData } from "@/lib/structuredData";
 
@@ -18,17 +18,17 @@ function EyebrowMasthead({ compact = false }: { compact?: boolean }) {
     >
       <span
         className="h-[1.5px] w-10 sm:w-12 rounded-full"
-        style={{ backgroundColor: "rgba(173, 190, 217, 0.34)" }}
+        style={{ backgroundColor: "rgba(159, 176, 199, 0.28)" }}
       />
       <span
         className="font-display font-medium tracking-[0.12em] text-xs sm:text-[13px]"
-        style={{ color: "rgba(173, 190, 217, 0.78)" }}
+        style={{ color: "rgba(159, 176, 199, 0.78)" }}
       >
         @OzzyTutorials
       </span>
       <span
         className="h-[1.5px] w-10 sm:w-12 rounded-full"
-        style={{ backgroundColor: "rgba(173, 190, 217, 0.34)" }}
+        style={{ backgroundColor: "rgba(159, 176, 199, 0.28)" }}
       />
     </div>
   );
@@ -53,6 +53,12 @@ function ShellChrome({
   fullUrlWithoutEmbed,
   children,
 }: ShellChromeProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
   if (isEmbed) {
     return (
       <div className="min-h-screen ozzy-grid-bg flex flex-col">
@@ -65,7 +71,7 @@ function ShellChrome({
             {children}
           </EmbedPath.Provider>
         </main>
-        <footer className="border-t border-ozzy-cyan/15 bg-black/90 px-4 py-2 flex items-center justify-between text-xs text-ozzy-dim/80">
+        <footer className="border-t border-white/10 bg-ozzy-bg/95 px-4 py-2 flex items-center justify-between text-xs text-ozzy-dim">
           <span className="font-display tracking-wider">@OzzyTutorials · Interactive Lab</span>
           <a
             href={activePath || fullUrlWithoutEmbed}
@@ -120,41 +126,39 @@ function ShellChrome({
           }}
         />
       )}
-      <header className="sticky top-0 z-40 border-b border-ozzy-cyan/15 bg-black/85 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="pt-2 pb-1">
-            <EyebrowMasthead compact />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ozzy-cyan/60 bg-black text-ozzy-cyan font-display font-bold text-sm shadow-glow-cyan group-hover:border-ozzy-green group-hover:text-ozzy-green transition-colors">
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-ozzy-bg/85 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6">
+          <div className="h-14 flex items-center justify-between gap-3">
+            <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0 shrink">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ozzy-cyan/50 bg-ozzy-stage text-ozzy-cyan font-display font-bold text-sm group-hover:border-ozzy-green group-hover:text-ozzy-green transition-colors">
                 O
               </span>
-              <div>
-                <div className="font-display font-semibold text-sm sm:text-base tracking-wide text-white leading-tight">
-                  Ozzy Tutorials{" "}
-                  <span className="text-ozzy-cyan font-bold">Arena</span>
-                </div>
-                <div className="text-[11px] text-ozzy-dim/70 hidden sm:block">
-                  Visual Quantitative, Linear Algebra &amp; Data Science Labs
-                </div>
-              </div>
+              <span className="font-display font-semibold text-sm sm:text-[15px] tracking-wide text-ozzy-ink leading-tight whitespace-nowrap truncate">
+                Ozzy<span className="hidden min-[400px]:inline"> Tutorials</span>{" "}
+                <span className="text-ozzy-cyan font-bold">Arena</span>
+              </span>
+              <span className="hidden xl:inline-block rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] font-mono tracking-wider text-ozzy-dim shrink-0">
+                @OzzyTutorials
+              </span>
             </Link>
 
-            <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs lg:text-sm font-medium transition-colors whitespace-nowrap ${
                       item.active
-                        ? "bg-ozzy-cyan/15 text-ozzy-cyan border border-ozzy-cyan/40"
-                        : "text-ozzy-dim/85 hover:text-white hover:bg-white/5 border border-transparent"
+                        ? "bg-ozzy-elevated text-white border border-white/15"
+                        : "text-ozzy-dim hover:text-white hover:bg-white/[0.04] border border-transparent"
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
+                    <Icon
+                      className={`w-3.5 h-3.5 ${item.active ? "text-ozzy-cyan" : "opacity-75"}`}
+                      aria-hidden="true"
+                    />
                     {item.label}
                   </Link>
                 );
@@ -163,27 +167,95 @@ function ShellChrome({
                 href={YOUTUBE_CHANNEL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden md:inline-flex items-center gap-1 rounded-lg border border-ozzy-coral/40 bg-ozzy-coral/10 px-2.5 py-1.5 text-xs font-medium text-ozzy-coral hover:bg-ozzy-coral/20 transition-colors"
+                className="ml-1 inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/[0.03] px-2.5 py-1.5 text-xs font-medium text-ozzy-dim hover:text-white hover:border-white/25 transition-colors whitespace-nowrap"
               >
-                YouTube <ExternalLink className="w-3 h-3" />
+                YouTube <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
             </nav>
+
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              <Link
+                href="/daily"
+                className={`inline-flex items-center gap-1 min-h-[40px] rounded-lg border px-2.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                  pathname === "/daily"
+                    ? "border-ozzy-cyan/45 bg-ozzy-elevated text-ozzy-cyan"
+                    : "border-white/12 bg-ozzy-elevated/70 text-ozzy-dim hover:text-white"
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                Daily
+              </Link>
+              <button
+                type="button"
+                aria-expanded={menuOpen}
+                aria-controls="ozzy-mobile-nav"
+                aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+                onClick={() => setMenuOpen((prev) => !prev)}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/12 bg-ozzy-elevated/70 text-ozzy-ink hover:bg-ozzy-elevated hover:text-white transition-colors"
+              >
+                {menuOpen ? (
+                  <X className="w-5 h-5" aria-hidden="true" />
+                ) : (
+                  <Menu className="w-5 h-5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
+
+          {menuOpen && (
+            <nav
+              id="ozzy-mobile-nav"
+              aria-label="Mobile navigation"
+              className="md:hidden border-t border-white/[0.08] py-2.5 space-y-1"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex items-center gap-2.5 min-h-[44px] rounded-xl px-3 text-sm font-medium transition-colors ${
+                      item.active
+                        ? "bg-ozzy-elevated text-white border border-white/15"
+                        : "text-ozzy-dim hover:text-white hover:bg-white/[0.04] border border-transparent"
+                    }`}
+                  >
+                    <Icon
+                      className={`w-4 h-4 ${item.active ? "text-ozzy-cyan" : "opacity-75"}`}
+                      aria-hidden="true"
+                    />
+                    {item.label}
+                  </Link>
+                );
+              })}
+              <a
+                href={YOUTUBE_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center justify-between min-h-[44px] rounded-xl border border-white/10 bg-white/[0.02] px-3 text-sm font-medium text-ozzy-dim hover:text-white transition-colors"
+              >
+                <span>@OzzyTutorials YouTube</span>
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              </a>
+            </nav>
+          )}
         </div>
       </header>
 
       <main
         id="main-content"
         tabIndex={-1}
-        className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8"
+        className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6"
       >
         <Fragment key={routeKey}>{children}</Fragment>
       </main>
 
-      <footer className="border-t border-ozzy-cyan/15 bg-black/90 py-6 mt-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ozzy-dim/70">
+      <footer className="border-t border-white/[0.08] bg-ozzy-bg/95 py-6 mt-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ozzy-dim">
           <div>
-            <span className="font-display text-white font-medium">Ozzy Tutorials Arena</span>
+            <span className="font-display text-ozzy-ink font-medium">Ozzy Tutorials Arena</span>
             {" · "}
             <em>&ldquo;Mathematics wasn&apos;t meant to be memorized—it was meant to be seen.&rdquo;</em>
           </div>

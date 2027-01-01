@@ -1,12 +1,14 @@
 export const OZZY_COLORS = {
-  bg: "#000000",
-  panel: "#06090F",
-  white: "#FFFFFF",
+  stage: "#030509",
+  bg: "#030509",
+  panel: "#0D121C",
+  elevated: "#141C2B",
+  white: "#F3F7FC",
   cyan: "#00D9FF",
   coral: "#FF5C8A",
   green: "#00FF88",
-  muted: "#556070",
-  dim: "#ADBED9",
+  muted: "#64748B",
+  dim: "#9FB0C7",
 } as const;
 
 export const GLOW_STROKE = {
