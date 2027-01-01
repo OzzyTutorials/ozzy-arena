@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Calendar,
@@ -20,6 +20,9 @@ import { useArenaProgress } from "@/lib/progressStore";
 import { dailyScore } from "@/lib/grading";
 import { readDecimal } from "@/lib/classroom";
 import { OZZY_COLORS } from "@/lib/theme";
+import { pilots } from "@/lib/pilots";
+
+const BUILD_UTC_DATE = getUtcDateKey(0);
 
 interface DailyPuzzle {
   dateKey: string;
@@ -180,7 +183,15 @@ function buildDailyPuzzle(dateKey: string): DailyPuzzle {
 
 function DailyChallengeInner() {
   const [dayOffset, setDayOffset] = useState(0);
-  const dateKey = useMemo(() => getUtcDateKey(dayOffset), [dayOffset]);
+  const [todayKey, setTodayKey] = useState(BUILD_UTC_DATE);
+  useEffect(() => {
+    const now = getUtcDateKey(0);
+    if (now !== BUILD_UTC_DATE) setTodayKey(now);
+  }, []);
+  const dateKey = useMemo(
+    () => (dayOffset === 0 ? todayKey : getUtcDateKey(dayOffset)),
+    [dayOffset, todayKey]
+  );
   const puzzle = useMemo(() => buildDailyPuzzle(dateKey), [dateKey]);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -241,7 +252,7 @@ function DailyChallengeInner() {
     }
   };
 
-  const renderMiniGrid = () => {
+  const renderMiniGrid = (cinema = false) => {
     if (!puzzle.r1.matrix) return null;
     const { a, b, c, d, det } = puzzle.r1.matrix;
     const SIZE = 220;
@@ -254,10 +265,12 @@ function DailyChallengeInner() {
     const iTip = toSvg(a, c);
     const jTip = toSvg(b, d);
     const ijTip = toSvg(a + b, c + d);
-    return (
+    const svg = (
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
-        className="w-full max-w-[220px] aspect-square mx-auto rounded-xl bg-black border border-ozzy-cyan/25"
+        role="img"
+        aria-label={`Transformed unit square with columns (${a}, ${c}) and (${b}, ${d})`}
+        className={cinema ? "daily-svg" : "w-full max-w-[220px] aspect-square mx-auto rounded-xl bg-black border border-ozzy-cyan/25"}
       >
         {[-4, -2, 0, 2, 4].map((k) => {
           const v1 = toSvg(k, -R);
@@ -266,22 +279,169 @@ function DailyChallengeInner() {
           const h2 = toSvg(R, k);
           return (
             <g key={k}>
-              <line x1={v1.sx} y1={v1.sy} x2={v2.sx} y2={v2.sy} stroke={k === 0 ? OZZY_COLORS.muted : "rgba(0,217,255,0.08)"} />
-              <line x1={h1.sx} y1={h1.sy} x2={h2.sx} y2={h2.sy} stroke={k === 0 ? OZZY_COLORS.muted : "rgba(0,217,255,0.08)"} />
+              <line x1={v1.sx} y1={v1.sy} x2={v2.sx} y2={v2.sy} stroke={k === 0 ? (cinema ? "var(--axis)" : OZZY_COLORS.muted) : (cinema ? "var(--grid)" : "rgba(0,217,255,0.08)")} strokeWidth={k === 0 ? 1.5 : 1} />
+              <line x1={h1.sx} y1={h1.sy} x2={h2.sx} y2={h2.sy} stroke={k === 0 ? (cinema ? "var(--axis)" : OZZY_COLORS.muted) : (cinema ? "var(--grid)" : "rgba(0,217,255,0.08)")} strokeWidth={k === 0 ? 1.5 : 1} />
             </g>
           );
         })}
         <polygon
           points={`${o.sx},${o.sy} ${iTip.sx},${iTip.sy} ${ijTip.sx},${ijTip.sy} ${jTip.sx},${jTip.sy}`}
-          fill={det <= 0 ? "rgba(255,92,138,0.22)" : "rgba(0,217,255,0.22)"}
-          stroke={det <= 0 ? OZZY_COLORS.coral : OZZY_COLORS.cyan}
-          strokeWidth={1.6}
+          fill={det <= 0 ? "rgba(255,100,142,0.22)" : "rgba(25,211,243,0.22)"}
+          stroke={det <= 0 ? (cinema ? "var(--ols)" : OZZY_COLORS.coral) : (cinema ? "var(--ridge)" : OZZY_COLORS.cyan)}
+          strokeWidth={1.8}
         />
-        <line x1={o.sx} y1={o.sy} x2={iTip.sx} y2={iTip.sy} stroke={OZZY_COLORS.cyan} strokeWidth={2.8} />
-        <line x1={o.sx} y1={o.sy} x2={jTip.sx} y2={jTip.sy} stroke={OZZY_COLORS.green} strokeWidth={2.8} />
+        <line x1={o.sx} y1={o.sy} x2={iTip.sx} y2={iTip.sy} stroke={cinema ? "var(--ridge)" : OZZY_COLORS.cyan} strokeWidth={2.8} />
+        <line x1={o.sx} y1={o.sy} x2={jTip.sx} y2={jTip.sy} stroke={cinema ? "var(--lasso)" : OZZY_COLORS.green} strokeWidth={2.8} />
       </svg>
     );
+    return cinema ? <figure className="frame daily-grid">{svg}</figure> : svg;
   };
+
+  if (pilots) {
+    return (
+      <article className="lesson daily">
+        <header className="daily-head">
+          <div className="eyebrow">Daily challenge #{puzzle.dayNumber} · {puzzle.dateKey}</div>
+          <div className="daily-bar">
+            <h1>Three-round quantitative warm-up</h1>
+            <div className="set">
+              <button type="button" onClick={() => resetForDay(dayOffset - 1)}>← Previous day</button>
+              {dayOffset < 0 && <button type="button" onClick={() => resetForDay(0)}>Today</button>}
+            </div>
+          </div>
+        </header>
+
+        <ol className="daily-steps" aria-label="Challenge rounds">
+          {[
+            { n: 1, label: `1. ${puzzle.r1.topic.split("·")[1]?.trim()}` },
+            { n: 2, label: "2. Bayes & Odds" },
+            { n: 3, label: `3. ${puzzle.r3.topic.split("·")[1]?.trim()}` },
+          ].map((s) => (
+            <li
+              key={s.n}
+              aria-current={step === s.n ? "step" : undefined}
+              data-done={step > s.n ? "true" : undefined}
+            >
+              {s.label} {step > s.n ? `(${scores[s.n - 1]})` : ""}
+            </li>
+          ))}
+        </ol>
+
+        {step === 1 && (
+          <section className="daily-round">
+            <p className="fine">Round 1 of 3 · {puzzle.r1.topic}</p>
+            <div className={puzzle.r1.matrix ? "daily-r1" : undefined}>
+              <div className="daily-col">
+                <p className="daily-prompt">{puzzle.r1.prompt}</p>
+                <MathTex className="eq" tex={puzzle.r1.tex} display />
+                <form onSubmit={submitR1} className="daily-form">
+                  <input
+                    type="number"
+                    aria-label="Exact round one answer"
+                    step="any"
+                    required
+                    value={r1Input}
+                    aria-invalid={!!r1Input && readDecimal(r1Input) === null}
+                    onChange={(e) => setR1Input(e.target.value)}
+                    placeholder={puzzle.r1.placeholder}
+                  />
+                  <button type="submit" className="primary">Lock in Round 1 →</button>
+                </form>
+                {r1Input && readDecimal(r1Input) === null && <p role="alert">Check the number or use fewer digits.</p>}
+              </div>
+              {puzzle.r1.matrix && renderMiniGrid(true)}
+            </div>
+          </section>
+        )}
+
+        {step === 2 && (
+          <section className="daily-round">
+            <p className="fine">Round 2 of 3 · {puzzle.r2.topic}</p>
+            <p className="daily-prompt">{puzzle.r2.scenario}</p>
+            <label className="range">
+              <span>Your estimate <b>{r2Slider}%</b></span>
+              <input
+                type="range"
+                aria-label="Posterior estimate in whole percent"
+                min={0}
+                max={100}
+                step={1}
+                value={r2Slider}
+                onChange={(e) => setR2Slider(Number(e.target.value))}
+              />
+            </label>
+            <div className="set">
+              <button type="button" className="primary" onClick={submitR2}>Lock in estimate →</button>
+            </div>
+          </section>
+        )}
+
+        {step === 3 && (
+          <section className="daily-round">
+            <p className="fine">Round 3 of 3 · {puzzle.r3.topic}</p>
+            <p className="daily-prompt">{puzzle.r3.prompt}</p>
+            <MathTex className="eq" tex={puzzle.r3.tex} display />
+            <p className="note">
+              {puzzle.r3.topic.startsWith("DS-1")
+                ? "Round to two decimal places or enter more precision."
+                : "Enter the exact number."}
+            </p>
+            <form onSubmit={submitR3} className="daily-form">
+              <input
+                type="number"
+                aria-label="Round three answer"
+                step="any"
+                required
+                value={r3Input}
+                aria-invalid={!!r3Input && readDecimal(r3Input) === null}
+                onChange={(e) => setR3Input(e.target.value)}
+                placeholder={puzzle.r3.placeholder}
+              />
+              {puzzle.r3.unit && <span>{puzzle.r3.unit}</span>}
+              <button type="submit" className="primary">Finish daily challenge →</button>
+            </form>
+            {r3Input && readDecimal(r3Input) === null && <p role="alert">Check the number or use fewer digits.</p>}
+          </section>
+        )}
+
+        {step === 4 && (
+          <section className="daily-round">
+            <h2>Daily challenge #{puzzle.dayNumber} complete · {totalScore} / 300</h2>
+            <p className="fine">Current daily streak on this device: {summary.dailyStreak}d</p>
+            <div className="daily-cards">
+              <div>
+                <p className="fine">{puzzle.r1.topic}</p>
+                <h3>{scores[0]}/100</h3>
+                <p>Exact = {puzzle.r1.answer}</p>
+                <Link href={puzzle.r1.labPath}>Explore in lab →</Link>
+              </div>
+              <div>
+                <p className="fine">{puzzle.r2.topic}</p>
+                <h3>{scores[1]}/100</h3>
+                <p>Exact = {puzzle.r2.exactPct.toFixed(1)}% (You: {r2Slider}%)</p>
+                <Link href={puzzle.r2.labPath}>Explore in lab →</Link>
+              </div>
+              <div>
+                <p className="fine">{puzzle.r3.topic}</p>
+                <h3>{scores[2]}/100</h3>
+                <p>Exact = {puzzle.r3.answer}{puzzle.r3.unit ?? ""}</p>
+                <Link href={puzzle.r3.labPath}>Explore in lab →</Link>
+              </div>
+            </div>
+            <pre className="daily-share">{shareText}</pre>
+            <div className="set">
+              <button type="button" className="primary" onClick={handleCopyShare}>
+                {copied ? "Share card copied!" : "Copy spoiler-free share card"}
+              </button>
+              <Link href="/videos">Video companions</Link>
+              <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer">@OzzyTutorials on YouTube</a>
+              <Link href="/">Back to Home</Link>
+            </div>
+          </section>
+        )}
+      </article>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
@@ -544,15 +704,5 @@ function DailyChallengeInner() {
 }
 
 export default function DailyChallengePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading Daily Intuition Challenge...
-        </div>
-      }
-    >
-      <DailyChallengeInner />
-    </Suspense>
-  );
+  return <DailyChallengeInner />;
 }

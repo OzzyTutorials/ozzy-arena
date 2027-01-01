@@ -8,6 +8,7 @@ import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { classroomPath, readNumbers } from "@/lib/classroom";
 import { foundationsPath } from "@/lib/foundations";
 import { applyMatrix, type Pair } from "@/lib/linear";
+import { pilots } from "@/lib/pilots";
 
 const topics = ["vectors","systems","transformations"];
 const units = [
@@ -58,8 +59,53 @@ const units = [
   }
 ];
 
-function VectorPlane({coeff, parallel, onChange, onParallel}: {
-  coeff: Pair; parallel: boolean; onChange: (pair: Pair) => void; onParallel: (value: boolean) => void;
+const LA_DIRECTORY = [
+  {
+    phase: "Phase I · Foundations & Systems",
+    description: "Vectors, row reduction, matrix products, planar maps, and reconstruction.",
+    links: [
+      ["Find your starting point · 5 questions", foundationsPath],
+      ["Browse all study guides and learning paths", "/linear-algebra/learn"],
+      ["Vectors & span", "/linear-algebra/vectors"],
+      ["Systems & RREF", "/linear-algebra/systems"],
+      ["Matrices & transpose", "/linear-algebra/matrices"],
+      ["Transformations", "/linear-algebra/transformations"],
+      ["CT scanner", "/linear-algebra/scanner"],
+    ],
+  },
+  {
+    phase: "Phase II · Structural Linear Algebra",
+    description: "Determinants, factorizations, Markov chains, subspaces, bases, and rank–nullity.",
+    links: [
+      ["Explore determinants · area and volume", "/linear-algebra/determinants"],
+      ["Elementary matrices and LU", "/linear-algebra/factorization"],
+      ["Markov chains", "/linear-algebra/markov-chains"],
+      ["Vector spaces and subspaces", "/linear-algebra/vector-spaces"],
+      ["Independence, bases and coordinates", "/linear-algebra/bases"],
+      ["Four fundamental subspaces and rank–nullity", "/linear-algebra/fundamental-subspaces"],
+      ["Reasoning challenges", "/linear-algebra/challenges"],
+    ],
+  },
+  {
+    phase: "Phase III · Geometry, Spectral & Data",
+    description: "Inner products, QR, least squares, spectral theory, SVD, PCA, and Python notebooks.",
+    links: [
+      ["Inner products, norms and similarity", "/linear-algebra/inner-products"],
+      ["Orthogonality and projections", "/linear-algebra/orthogonality"],
+      ["Gram–Schmidt and QR", "/linear-algebra/qr-factorization"],
+      ["Least squares", "/linear-algebra/least-squares"],
+      ["Eigenvalues & diagonalization", "/linear-algebra/eigenvalues"],
+      ["Spectral theorem & quadratic forms", "/linear-algebra/spectral-theorem"],
+      ["SVD & pseudoinverses", "/linear-algebra/svd"],
+      ["PCA", "/linear-algebra/pca"],
+      ["Applications and Python experiments", "/linear-algebra/applications"],
+      ["Python notebooks", "/linear-algebra/python"],
+    ],
+  },
+] as const;
+
+function VectorPlane({coeff, parallel, onChange, onParallel, cinema = false}: {
+  coeff: Pair; parallel: boolean; onChange: (pair: Pair) => void; onParallel: (value: boolean) => void; cinema?: boolean;
 }) {
   const [s,t] = coeff;
   const sum = applyMatrix([2,parallel ? 4 : -1,1,2],coeff);
@@ -68,27 +114,59 @@ function VectorPlane({coeff, parallel, onChange, onParallel}: {
   const scale = 145 / extent;
   const segment = (x: number, y: number, a: number, b: number, color: string, dashed = false) =>
     <line x1={x*scale} y1={-y*scale} x2={a*scale} y2={-b*scale} stroke={color}
-      strokeWidth="4" strokeDasharray={dashed ? "8 4" : undefined} strokeLinecap="round" />;
+      strokeWidth={cinema ? "3.2" : "4"} strokeDasharray={dashed ? "8 4" : undefined} strokeLinecap="round" />;
+  const svg = (
+    <svg viewBox="-185 -185 370 370" role="img" aria-label={"Vector sum " + sum.join(", ") + ". Target 3, 4."}
+      className={cinema ? "la-svg" : "mx-auto aspect-square w-full max-w-[450px] rounded-xl border border-white/15 bg-black"}>
+      {Array.from({length:2*extent+1},(_,i)=>i-extent).map(i=>
+        <g key={i} stroke={i ? (cinema ? "var(--grid)" : "#10313b") : (cinema ? "var(--axis)" : "#889bb5")} strokeWidth={i ? 0.9 : 1.5}>
+          <line x1={i*scale} x2={i*scale} y1={-160} y2={160}/>
+          <line y1={i*scale} y2={i*scale} x1={-160} x2={160}/>
+        </g>)}
+      <g fill={cinema ? "var(--label)" : "#adbed9"} fontSize={cinema ? "16" : "13"}>
+        <text x={153} y={20}>x</text><text x={9} y={-152}>y</text>
+        <text x={scale} y={19}>1</text><text x={-16} y={-scale}>1</text>
+      </g>
+      {parallel && <line x1="-160" y1="80" x2="160" y2="-80" stroke={cinema ? "var(--reference)" : "#adbed9"} strokeDasharray="4 5" strokeWidth={cinema ? "1.6" : "1"}/>}
+      {segment(0,0,2*s,s,cinema ? "var(--ridge)" : "#00d9ff")}
+      {segment(2*s,s,sum[0],sum[1],cinema ? "var(--lasso)" : "#00ff88",true)}
+      <circle cx={3*scale} cy={-4*scale} r="10" fill="none" stroke={cinema ? "var(--ols)" : "#ff5c8a"} strokeWidth="3"/>
+      <text x={3*scale+13} y={-4*scale+5} fill={cinema ? "var(--ols)" : "#ff92ae"} fontSize={cinema ? "16" : "14"}>b</text>
+      <circle cx={sum[0]*scale} cy={-sum[1]*scale} r="5.5" fill={cinema ? "var(--math)" : "white"}/>
+    </svg>
+  );
+  if (cinema) {
+    return (
+      <div className="la-plane-grid">
+        <div className="frame la-plane">{svg}</div>
+        <div className="la-controls">
+          <p className="la-formula">Goal · s u + t v = b</p>
+          <label className="la-check">
+            <input type="checkbox" checked={parallel} onChange={e=>onParallel(e.target.checked)}/>
+            Make v parallel to u
+          </label>
+          {(["s","t"] as const).map((name,i)=>
+            <label className="la-slider-row" key={name}>
+              <span className="la-slider-head">
+                <span>{i ? "Dashed · v = " + (parallel ? "(4, 2)" : "(−1, 2)") : "Solid · u = (2, 1)"}</span>
+                <b>{name} = {coeff[i]}</b>
+              </span>
+              <input aria-label={"Coefficient " + name} type="range" min="-3" max="3" step="1"
+                value={coeff[i]}
+                onChange={e=>onChange(i ? [s,Number(e.target.value)] : [Number(e.target.value),t])}/>
+            </label>)}
+          <p className="fine">Try integer steps from −3 to 3. The full span allows any real coefficients.</p>
+          <p className="la-status" role="status">
+            Sum = ({sum.join(", ")})<br/>
+            {reached ? "Target reached. Explain why." : "Still needed = (" + (3-sum[0]) + ", " + (4-sum[1]) + ")"}
+          </p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="grid items-center gap-5 lg:grid-cols-2">
-      <svg viewBox="-185 -185 370 370" role="img" aria-label={"Vector sum " + sum.join(", ") + ". Target 3, 4."}
-        className="mx-auto aspect-square w-full max-w-[450px] rounded-xl border border-white/15 bg-black">
-        {Array.from({length:2*extent+1},(_,i)=>i-extent).map(i=>
-          <g key={i} stroke={i ? "#10313b" : "#889bb5"} strokeWidth={i ? 0.7 : 1.25}>
-            <line x1={i*scale} x2={i*scale} y1={-160} y2={160}/>
-            <line y1={i*scale} y2={i*scale} x1={-160} x2={160}/>
-          </g>)}
-        <g fill="#adbed9" fontSize="13">
-          <text x={155} y={18}>x</text><text x={8} y={-155}>y</text>
-          <text x={scale} y={16}>1</text><text x={-14} y={-scale}>1</text>
-        </g>
-        {parallel && <line x1="-160" y1="80" x2="160" y2="-80" stroke="#adbed9" strokeDasharray="3 5"/>}
-        {segment(0,0,2*s,s,"#00d9ff")}
-        {segment(2*s,s,sum[0],sum[1],"#00ff88",true)}
-        <circle cx={3*scale} cy={-4*scale} r="10" fill="none" stroke="#ff5c8a" strokeWidth="3"/>
-        <text x={3*scale+13} y={-4*scale+4} fill="#ff92ae" fontSize="14">b</text>
-        <circle cx={sum[0]*scale} cy={-sum[1]*scale} r="5" fill="white"/>
-      </svg>
+      {svg}
       <div className="space-y-5">
         <p className="font-mono">Goal · s u + t v = b</p>
         <label className="flex items-center gap-3"><input type="checkbox" checked={parallel}
@@ -113,8 +191,7 @@ function VectorPlane({coeff, parallel, onChange, onParallel}: {
   );
 }
 
-function Course() {
-  const params = useSearchParams();
+function Course({ params }: { params: URLSearchParams }) {
   const topic = topics.indexOf(params.get("topic") ?? "");
   const week = topic >= 0 ? topic+1 : params.get("week") === "3" ? 3 : params.get("week") === "2" ? 2 : 1;
   const data = units[week-1];
@@ -127,13 +204,145 @@ function Course() {
   const lesson = week === 1 ? [week,...coeff,Number(parallel)].join(",") : String(week);
   function activityLink(url: string) {
     const target = week === 1 && parallel ? "/lab/rank-and-systems?a=2,4,1,2&b=3,4" : url;
-    const [base,params] = target.split("?");
-    const query = new URLSearchParams(params);
+    const [base,queryStr] = target.split("?");
+    const query = new URLSearchParams(queryStr);
     query.set("lesson",lesson);
     if (stage) query.set("stage","1");
     return classroomPath(base + "?" + query,embed);
   }
   const path = "/linear-algebra?topic=" + topics[week-1] + (week === 1 ? "&coeff="+coeff.join(",")+"&parallel="+Number(parallel) : "") + (stage ? "&stage=1" : "");
+
+  if (pilots) {
+    return (
+      <article className="course la-hub mx-auto max-w-6xl space-y-5" data-stage={stage}>
+        <div className="eyebrow print:hidden">Linear Algebra · Interactive Curriculum</div>
+        <nav aria-label="Choose a topic" className="la-tabs print:hidden">
+          {units.map((unit,i)=><Link key={unit.title} href={classroomPath("/linear-algebra?topic="+topics[i]+(stage?"&stage=1":""),embed)}
+            aria-current={week===i+1?"page":undefined}>{unit.title}</Link>)}
+        </nav>
+
+        <section className="la-unit">
+          <p className="fine">{data.title}</p>
+          <h1>{data.question}</h1>
+          <p className="la-aim">{data.aim}</p>
+          <p>{data.task}</p>
+          {week === 1 && <VectorPlane coeff={coeff} parallel={parallel} onChange={setCoeff} onParallel={setParallel} cinema/>}
+          <div className="set print:hidden">
+            {data.links.map(([label,url],idx)=><Link key={label} href={activityLink(url)} className={idx === 0 ? "cta" : undefined}>{label} →</Link>)}
+          </div>
+        </section>
+
+        {week===1 && <section className="la-section">
+          <p className="fine">Interactive lab</p>
+          <h2>Explore vectors</h2>
+          <p>Move an arrow, combine two directions or test whether a target is reachable. Try a guided problem below or build your own.</p>
+          <div className="set">
+            {["foundations","span"].map((mode,i)=><Link key={mode} href={classroomPath("/linear-algebra/vectors?mode="+mode+(stage?"&stage=1":""),embed)}>
+              {i?"Investigate span":"Start with vectors"} →</Link>)}
+          </div>
+        </section>}
+
+        {week===2 && <section className="la-section">
+          <p className="fine">Interactive workshop</p>
+          <h2>Learn Gaussian elimination</h2>
+          <p>Choose each row operation, check your arithmetic and explore every solution. Try a scanner reconstruction or find the first error in a reduction.</p>
+          <div className="set">
+            <Link href={classroomPath("/linear-algebra/systems"+(stage?"?stage=1":""),embed)}>Open workshop →</Link>
+          </div>
+        </section>}
+
+        {week===3 && <>
+          <section className="la-section">
+            <p className="fine">Transformation studio</p>
+            <h2>Transform, compare and undo</h2>
+            <p>Follow basis vectors, apply two maps in opposite orders and find out when an input can be recovered.</p>
+            <div className="set">
+              {["basis","composition","inverses"].map((view,i)=>
+                <Link key={view} href={classroomPath("/linear-algebra/transformations?view="+view+(stage?"&stage=1":""),embed)}>{["Basis images","Compare orders","Build an inverse"][i]} →</Link>)}
+            </div>
+          </section>
+          <section className="la-section">
+            <p className="fine">Interactive workshop</p>
+            <h2>Matrix arithmetic and transpose</h2>
+            <p>Trace a product one entry at a time, compare AB with BA and discover why transpose reverses the factors.</p>
+            <div className="set">
+              <Link href={classroomPath("/linear-algebra/matrices"+(stage?"?stage=1":""),embed)}>Open matrix workshop →</Link>
+            </div>
+          </section>
+        </>}
+
+        <section className="la-section print:hidden">
+          <h2>Computational experiments</h2>
+          <p>{["Test vector sums and array shapes in NumPy.","Reconstruct a hidden object from pair sums and check its pivots in SymPy.","Compare the paths of a shape under two compositions and test sensitivity."][week-1]}</p>
+          <div className="set">
+            {week===2 && <Link href={classroomPath("/linear-algebra/scanner"+(stage?"?stage=1":""),embed)}>Open scanner lab →</Link>}
+            <Link href={classroomPath("/linear-algebra/python?lab="+["vectors","scanner","transformations"][week-1]+(stage?"&stage=1":""),embed)}>Explore Python notebooks →</Link>
+          </div>
+        </section>
+
+        <section className="la-section">
+          <h2>Check your reasoning</h2>
+          <p>{data.check}</p>
+          <div className="set">
+            <Link href={classroomPath("/linear-algebra/challenges?task="+["span","count","map"][week-1]+"&case=1"+(stage?"&stage=1":""),embed)}>Open reasoning arena →</Link>
+          </div>
+          <details><summary>Check your explanation</summary><p>{data.answer}</p></details>
+          <details><summary>Show worked solution</summary><p>{data.fallback}</p></details>
+          <div className="set">
+            <button type="button" aria-expanded={preview} aria-controls="worksheet"
+              onClick={()=>setPreview(!preview)}>{preview ? "Hide worksheet" : "Preview student worksheet"}</button>
+            <button type="button" onClick={()=>window.print()}>
+              <Printer size={18} aria-hidden="true"/>Print worksheet without answers
+            </button>
+          </div>
+        </section>
+
+        <section id="worksheet" aria-label="Student worksheet" className={preview ? "worksheet" : "worksheet hidden"}>
+          <div className="flex flex-wrap justify-between gap-2 border-b-2 border-current pb-2 text-sm font-bold">
+            <span>Linear algebra · Practice</span><span>Ungraded practice</span>
+          </div>
+          <h2 className="my-3 text-2xl font-bold">{data.title}</h2>
+          <p className="mb-3">Name _______________________ &nbsp; Date ______________</p>
+          <p>{data.task}</p>
+          <ol className="list-decimal pl-5">
+            {data.paper.map(prompt=><li key={prompt}>{prompt}<div aria-hidden="true" className="workspace-lines"/></li>)}
+          </ol>
+          <p className="border-t border-current pt-2"><strong>Exit question</strong> · {data.check}</p>
+        </section>
+
+        {week === 1 && <section className="la-section">
+          <details><summary>Entry diagnostic and Python warm-up</summary>
+            <p>On paper, solve 2x − 3 = 5, plot (−1, 2), then predict 2u + v for the original vectors. Check the last result in Python.</p>
+            <pre className="la-code">{`import numpy as np
+u = np.array([2, 1])
+v = np.array([-1, 2])
+A = np.column_stack((u, v))
+print(A.shape, A @ [2, 1])`}</pre>
+            <p>Check for x = 4, a point in quadrant II and the vector (3, 4). Explain why A has two columns.</p>
+          </details>
+        </section>}
+
+        <div className="actions print:hidden">
+          <ShareEmbedBar statePath={path} stageMode={stage} onToggleStageMode={()=>setStage(!stage)}
+            onReset={week===1 ? ()=>{setCoeff([1,0]);setParallel(false);} : undefined}/>
+        </div>
+
+        {!embed && <section className="pathways print:hidden" aria-label="Full Linear Algebra curriculum">
+          <h2>Full Linear Algebra curriculum</h2>
+          <div className="pathwayGrid">
+            {LA_DIRECTORY.map(group=><div key={group.phase}>
+              <h3>{group.phase}</h3>
+              <p>{group.description}</p>
+              <nav className="pathwayLinks" aria-label={group.phase}>
+                {group.links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}
+              </nav>
+            </div>)}
+          </div>
+        </section>}
+      </article>
+    );
+  }
+
   return (
     <article className="course mx-auto max-w-6xl space-y-5" data-stage={stage}>
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
@@ -265,6 +474,15 @@ print(A.shape, A @ [2, 1])`}</pre>
   );
 }
 
+function CourseWithParams() {
+  const params = useSearchParams();
+  return <Course params={params} />;
+}
+
 export function LinearAlgebraHubClient() {
-  return <Suspense fallback={<section className="space-y-2"><h1 className="font-display text-3xl font-bold">Linear Algebra Interactive Labs &amp; Workshops</h1><p className="text-ozzy-dim">Explore vectors, linear systems, matrix transformations, spectral theory, SVD, and PCA.</p></section>}><Course /></Suspense>;
+  return (
+    <Suspense fallback={<Course params={new URLSearchParams()} />}>
+      <CourseWithParams />
+    </Suspense>
+  );
 }

@@ -104,3 +104,34 @@ test("Option 1 polish: study-guide pilot routing, 24 curriculum deep links, kate
  assert.ok(biasHtml.includes("10⁻¹⁰"),"Expected Unicode superscript 10⁻¹⁰ on bias-variance log axis");
  assert.doesNotMatch(biasHtml,/10\^/,"Unexpected raw ASCII caret exponent on bias-variance log axis");
 });
+
+test("Wave 1 hubs and daily challenge: all 5 top-nav routes use .pilot, pre-render static HTML, and preserve links",()=>{
+ const {isPilotRoute}=load("@/lib/pilots");
+ for(const route of ["/","/linear-algebra","/data-science","/videos","/daily"]){
+  assert.equal(isPilotRoute(route),true,route+" should use .pilot shell");
+ }
+
+ setParams(new URLSearchParams());
+ for(const route of ["linear-algebra/","data-science/","daily/"]){
+  const html=renderToStaticMarkup(createElement(load("@/app/"+route+"page").default));
+  assert.ok(html.includes("<h1"),route+" missing <h1>");
+  assert.doesNotMatch(html,/katex-error|NaN|Infinity|Loading /,route+" bad SSR output");
+ }
+
+ const laHtml=renderToStaticMarkup(createElement(load("@/app/linear-algebra/page").default));
+ assert.ok(laHtml.includes("<svg")&&laHtml.includes('class="frame la-plane"'),"/linear-algebra missing Cinema Stage plane");
+
+ const dsHtml=renderToStaticMarkup(createElement(load("@/app/data-science/page").default));
+ const {ARENA_MODULES}=load("@/lib/catalog");
+ for(const mod of ARENA_MODULES.filter(m=>m.track==="data-science"||m.track==="bridge")){
+  assert.ok(dsHtml.includes('href="'+mod.labPath+'"'),"/data-science missing "+mod.labPath);
+  assert.ok(dsHtml.includes('href="'+mod.drillPath+'"'),"/data-science missing "+mod.drillPath);
+ }
+ for(const nb of ["bayesian-ab-fdr","logistic-roc-pr","optimization-conditioning","regularization-bias-variance"]){
+  assert.ok(dsHtml.includes('href="/data-science/notebooks/'+nb+'.ipynb"'),"/data-science missing notebook "+nb);
+ }
+
+ const dailyHtml=renderToStaticMarkup(createElement(load("@/app/daily/page").default));
+ assert.ok(dailyHtml.includes("<math"),"/daily missing Round 1 KaTeX math");
+ assert.ok(dailyHtml.includes('aria-label="Exact round one answer"'),"/daily missing Round 1 input");
+});

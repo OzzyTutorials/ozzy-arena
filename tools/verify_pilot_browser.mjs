@@ -113,7 +113,7 @@ function contrast(){
     track:min(["track"],["page","surface"]),equations:min(katex,["page"])
   };
 }
-const routes=["/lab/ridge-lasso-geometry","/","/lab/bayes-base-rate","/lab/bias-variance-cv","/linear-algebra/learn/vectors","/linear-algebra/systems","/videos"];
+const routes=["/lab/ridge-lasso-geometry","/","/lab/bayes-base-rate","/lab/bias-variance-cv","/linear-algebra/learn/vectors","/linear-algebra/systems","/videos","/linear-algebra","/data-science","/daily"];
 const screens=[[390,844],[320,480],[360,800],[1280,720],[1366,768],[1536,768],[1440,900]];
 async function audit(){
   const target=await command("Target.createTarget",{url:"about:blank"});
@@ -235,11 +235,11 @@ async function audit(){
     const html=await (await fetch(base+route)).text();
     const body=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,"");
     assert.ok(body.includes("<h1"),route);
-    if(i<5)assert.ok(body.includes("<svg")&&body.includes("class=\"frame\""),route);
+    if(i<5||i===7)assert.ok(body.includes("<svg")&&/class="frame(\s|")/.test(body),route);
     if(i===5)assert.ok(body.includes("Augmented matrix"));
   }
   assert.deepEqual(errors,[]);
-  console.log("Passed 98 layout combinations, interaction checks and pre-rendered content.");
+  console.log("Passed 140 layout combinations, interaction checks and pre-rendered content.");
 }
 
 try{

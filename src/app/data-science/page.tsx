@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Download, Flame, Play, Sliders } from "lucide-react";
+import { pilots } from "@/lib/pilots";
 import { ARENA_MODULES, type ArenaModule } from "@/lib/catalog";
 
 export const metadata: Metadata = {
@@ -130,6 +131,108 @@ const FOUNDATION_LINKS = [
 export default function DataScienceHubPage() {
   const dsModules = ARENA_MODULES.filter((m) => m.track === "data-science");
   const bridgeModules = ARENA_MODULES.filter((m) => m.track === "bridge");
+
+  if (pilots) {
+    return (
+      <article className="catalog ds-hub">
+        <header className="ds-intro">
+          <div className="eyebrow">Probability · Statistics · Machine Learning</div>
+          <h1>Data Science &amp; Statistical Intuition</h1>
+          <p>
+            Test base-rate traps, sampling variability, leverage outliers, confidence intervals,
+            false-discovery control, and generalization error directly in your browser.
+          </p>
+          <div className="set">
+            <Link className="cta" href="/lab/bayes-base-rate">Start with Bayes Lab →</Link>
+            <Link href="/lab/ridge-lasso-geometry">Ridge vs. Lasso</Link>
+            <Link href="/lab/bias-variance-cv">Bias–Variance &amp; CV</Link>
+            <Link href="/videos">Video companions</Link>
+            <Link href="/daily">Daily challenge</Link>
+          </div>
+        </header>
+
+        <section className="ds-section">
+          <h2>Probability &amp; statistical inference</h2>
+          <p className="note">
+            Paired visual laboratories and 5-question parameterized drills covering EDA, Bayesian
+            reasoning, correlation vs. leverage, A/B testing decisions, confidence intervals,
+            classification curves, and multiple testing.
+          </p>
+          {dsModules.map((mod) => (
+            <article key={mod.id} id={mod.id}>
+              <div>
+                <p className="fine">{mod.id} · {mod.skills.slice(0, 3).join(" · ")}</p>
+                <h3>{mod.title}</h3>
+                <p>{mod.subtitle}</p>
+              </div>
+              <div className="set">
+                {mod.labPath && <Link href={mod.labPath}>Explore →</Link>}
+                {mod.drillPath && <Link href={mod.drillPath}>Practice</Link>}
+              </div>
+            </article>
+          ))}
+        </section>
+
+        <section className="ds-section">
+          <h2>Linear Algebra ↔ Data Science bridge</h2>
+          <p className="note">
+            See how scatter residuals become orthogonal projections and how maximum variance aligns
+            with eigenvectors, singular vectors, conditioning, and regularization.
+          </p>
+          {bridgeModules.map((mod) => (
+            <article key={mod.id} id={mod.id}>
+              <div>
+                <p className="fine">{mod.id} · {mod.skills.slice(0, 3).join(" · ")}</p>
+                <h3>{mod.title}</h3>
+                <p>{mod.subtitle}</p>
+              </div>
+              <div className="set">
+                {mod.labPath && <Link href={mod.labPath}>Explore →</Link>}
+                {mod.drillPath && <Link href={mod.drillPath}>Practice</Link>}
+              </div>
+            </article>
+          ))}
+        </section>
+
+        <section className="ds-section" id="notebooks">
+          <h2>Reproducible Python notebooks</h2>
+          <p className="note">
+            Four deterministic Jupyter notebooks (nbformat 4, zero precomputed outputs, Python 3.13
+            verification assertions) mirroring the interactive labs. Desktop Python asset (.ipynb) —
+            download on a computer with JupyterLab.
+          </p>
+          {DS_NOTEBOOKS.map((nb) => (
+            <article key={nb.id}>
+              <div>
+                <p className="fine">{nb.tools}</p>
+                <h3>{nb.title}</h3>
+                <p>{nb.desc}</p>
+              </div>
+              <div className="set">
+                <a download href={`${DS_NOTEBOOKS_DIR}${nb.id}.ipynb`}>{nb.id}.ipynb ↓</a>
+              </div>
+            </article>
+          ))}
+          <div className="set ds-nb-foot">
+            <a download href={`${DS_NOTEBOOKS_DIR}requirements.txt`}>Download requirements.txt ↓</a>
+            <Link href="/linear-algebra/python">Linear Algebra Python notebooks →</Link>
+          </div>
+        </section>
+
+        <section className="pathways">
+          <h2>Mathematical foundations</h2>
+          <div className="pathwayGrid">
+            {FOUNDATION_LINKS.map((item) => (
+              <div key={item.href}>
+                <h3><Link href={item.href}>{item.title} →</Link></h3>
+                <p>{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </article>
+    );
+  }
 
   return (
     <article className="space-y-8 pb-10">
