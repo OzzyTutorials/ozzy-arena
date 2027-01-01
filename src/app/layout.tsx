@@ -2,6 +2,14 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+import "./pilots.css";
+import { ThemeBoot } from "@/components/pilot/Appearance";
+import { pilots } from "@/lib/pilots";
+
+const sourceSans=localFont({
+  src:[{path:"./fonts/source-sans-3-regular.woff2",weight:"400"},{path:"./fonts/source-sans-3-bold.woff2",weight:"700"}],
+  variable:"--font-source",display:"swap",preload:false,adjustFontFallback:false
+});
 import { AppShell } from "@/components/shell/AppShell";
 import { ArenaTelemetry } from "@/components/shell/ArenaTelemetry";
 import { SITE_URL } from "@/lib/site";
@@ -107,9 +115,10 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      className={`dark ${montserrat.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      lang="en" suppressHydrationWarning
+      className={`dark ${sourceSans.variable} ${montserrat.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
+      <head>{pilots&&<ThemeBoot/>}</head>
       <body className="font-sans antialiased bg-ozzy-bg text-ozzy-ink selection:bg-ozzy-cyan/30 selection:text-white">
         <script
           type="application/ld+json"

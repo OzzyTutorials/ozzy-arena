@@ -1,8 +1,27 @@
 # Ozzy Tutorials Arena (`ozzy-arena`)
 
-Interactive dark-mode **Linear Algebra** & **Data Science** visual labs, seeded parameterized drills, and a 3-round Daily Intuition Challenge built for `@OzzyTutorials` and independent practice.
+Interactive **Linear Algebra** & **Data Science** visual labs, seeded parameterized drills, and a 3-round Daily Intuition Challenge built for `@OzzyTutorials` and independent practice.
 
 > *"Mathematics wasn't meant to be memorized—it was meant to be seen."*
+
+## Six-route design pilot
+
+The pilot is enabled by default on `/`, `/lab/ridge-lasso-geometry`, `/lab/bias-variance-cv`, `/lab/bayes-base-rate`, `/linear-algebra/learn/vectors`, and `/linear-algebra/systems`. The `/videos` index uses the same shell. Set `NEXT_PUBLIC_ARENA_PILOTS=off` before building to restore the previous versions. No data migration is needed.
+
+The static HTML contains the default figure and question. A small query reader restores a shared experiment after hydration. Keep model parsing in `src/lib/pilot*.ts`, mathematical solvers in their existing modules, and visual tokens under `.pilot` in `src/app/pilots.css`. The shared plot surface stays dark in either reading theme. Use the existing storage driver for appearance.
+
+| Local rehearsal | Expected observation |
+| --- | --- |
+| `/lab/ridge-lasso-geometry?preset=cross` | Ridge β₂ crosses zero at 0.5. Lasso β₂ remains zero on either side. |
+| `/lab/ridge-lasso-geometry?preset=asym&view=paths` | The first Lasso kink is 3.078. Equal weights instead vanish together at 3.42. |
+| `/lab/bias-variance-cv?mode=leakage&seed=study` | Both screens use identical folds. Switch to overfitting to change the degree. |
+| `/lab/bayes-base-rate?p=0.001&sens=0.99&fpr=0.01` | Exactly 99 of 1,098 expected alarms are true. |
+| `/linear-algebra/learn/vectors` | Moving the tail to (3, 0) moves the tip to (7, −1). |
+| `/linear-algebra/systems` | Previous and Current inspect the last operation without changing history. |
+
+Run the builds sequentially because they share `.next`. For a static rehearsal set `NEXT_BUILD_TARGET=capacitor`, build, and run `npm run verify:capacitor`. Clear that variable before the web build. Run `npm run typecheck`, `npm test` and `npm run build`. Start the production server on loopback with `npm run start -- --hostname 127.0.0.1 --port 3212`. In another terminal set `REVIEW_PORT=3212`, then run `npm run test:discovery` and `npm run test:pilots:browser`.
+
+The browser test uses Node 22 and an isolated Chromium profile. Set `EDGE_PATH` for a different executable and optionally `PILOT_SCREENSHOTS` to an existing output directory. Phone emulation checks layout and touch events. Verify gestures on physical iOS and Android devices before expanding the pilot.
 
 ## All 10 Live Modules (10 Interactive Labs + 10 Seeded Drills)
 

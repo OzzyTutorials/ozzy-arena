@@ -1,3 +1,5 @@
+import {Home} from "@/components/pilot/HomePilot";
+import {pilots} from "@/lib/pilots";
 import type { Metadata } from "next";
 import { ArenaHomeClient } from "@/components/shell/ArenaHomeClient";
 
@@ -6,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function ArenaHomePage() {
-  return <ArenaHomeClient />;
+  return pilots?<Home/>:<ArenaHomeClient />;
 }

@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import postcss from "postcss";
-import {load,source,setParams} from "./render.mjs";
+import {load,source,setParams,restoreQueryStages} from "./render.mjs";
+restoreQueryStages();
 
 function render(path) {
   const [route,query] = path.split("?");

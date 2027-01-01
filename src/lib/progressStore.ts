@@ -259,3 +259,7 @@ export function useArenaProgress() {
     recordDailyResult,
   };
 }
+
+// Pre-paint theme resolution is synchronous so the first render matches the saved preference.
+export const appearanceKey="ozzy.appearance.v3";
+export const themeScript = `(()=>{let m="system";try{m=localStorage.getItem("${appearanceKey}")||m}catch{}document.documentElement.dataset.ozTheme=m==="dark"||m!=="light"&&window.matchMedia?.("(prefers-color-scheme:dark)").matches?"dark":"light"})()`;

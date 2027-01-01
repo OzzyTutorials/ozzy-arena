@@ -1,3 +1,5 @@
+import {pilots} from "@/lib/pilots";
+import {companion,companionPath} from "@/lib/videos";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Flame, Play } from "lucide-react";
 import { YOUTUBE_CHANNEL_URL } from "@/lib/catalog";
@@ -11,6 +13,18 @@ export const metadata = buildRouteMetadata(
 );
 
 export default function VideosPage() {
+  if(pilots)return <div className="catalog videos">
+    <div className="eyebrow">@OzzyTutorials / Video companions</div>
+    <h1>Continue the experiment</h1>
+    {VERIFIED_VIDEOS.map(v=>{
+      const link=companion(v),exact=link.kind==="exact";
+      return <article key={v.id}><div><p className="note">{v.topicTag} · {exact?"Matching preset":"Related exploration"}</p>
+        <h2>{exact?link.question:v.title}</h2><p>{exact?link.challenge:v.hook}</p>
+        <div className="set"><Link className="cta" href={companionPath(link)}>{exact?"Try this experiment":"Related exploration"} →</Link><a href={v.youtubeUrl} target="_blank" rel="noopener noreferrer">Watch {v.format==="short"?"Short":"video"}</a><Link href={v.secondaryPath}>{v.secondaryLabel}</Link></div>
+      </div></article>
+    })}
+    <div className="set"><Link href="/daily">Daily challenge</Link><a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer">@OzzyTutorials</a></div>
+  </div>
   return (
     <article className="space-y-8 pb-10">
       <header className="ozzy-panel rounded-2xl p-6 sm:p-8 space-y-4">

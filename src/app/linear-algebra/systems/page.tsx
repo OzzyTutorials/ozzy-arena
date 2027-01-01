@@ -1,4 +1,7 @@
 "use client";
+import {pilots} from "@/lib/pilots";
+import {QueryStage} from "@/components/pilot/Common";
+const opening=pilots?"Three unknowns":"First steps";
 
 import {Suspense,useState} from "react";
 import Link from "next/link";
@@ -55,6 +58,7 @@ type Frame={grid:Grid;label:string};
 function Bench({original,mode}:{original:Grid;mode:string}){
   const [frames,setFrames]=useState<Frame[]>([{grid:original,label:"Original system"}]);
   const [index,setIndex]=useState(0);
+  const [previous,compare]=useState(false);
   const grid=frames[index].grid;
   const n=grid[0].length-1;
   const step=nextMove(grid);
@@ -70,11 +74,12 @@ function Bench({original,mode}:{original:Grid;mode:string}){
     setMove(m);setAnswer([]);setMessage("");setHint(false);
   }
   function jump(i:number,rows=frames){
-    setIndex(i);
+    compare(false);setIndex(i);
     const suggested=nextMove(rows[i].grid).move;
     change(mode==="Guided" && suggested?suggested:initial);
   }
   function apply(m:Move,verify:boolean){
+    if(previous)return;
     try{
       const updated=perform(grid,m);
       if(verify){
@@ -86,18 +91,23 @@ function Bench({original,mode}:{original:Grid;mode:string}){
       setMessage((verify?"Correct. ":"")+describeMove(m)+". "+(m.kind==="swap"?"Reordering equations preserves all solutions.":m.kind==="add"?"Subtracting the same multiple reverses this move.":"Dividing by the nonzero multiplier reverses this move."));
     }catch(e){setMessage((e as Error).message);}
   }
-  return <>
+  const predictionControls=(
     <div className="flex flex-wrap items-center gap-2">
       <span>Prediction</span>
       {["No solution","One solution","Infinitely many"].map(p=><button key={p} className={btn}
         aria-pressed={prediction===p} onClick={()=>setPrediction(p)}>{p}</button>)}
       {prediction && <span className="text-sm text-ozzy-dim">Check against the pivots at REF.</span>}
     </div>
+  );
+  return <>
+    {!pilots&&predictionControls}
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <section className="ozzy-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex justify-between gap-2"><h2 className="font-bold text-xl">Step {index}</h2>
           <span className="font-mono text-ozzy-green">{!step.move?"RREF reached":step.ref?"REF reached":"Eliminating"}</span></div>
-        <Matrix grid={grid} active={step.move?(demo?step.move.to:move.to):undefined}/>
+        {pilots&&index>0&&<div className="tabs"><button aria-pressed={previous} onClick={()=>compare(true)}>Previous</button><button aria-pressed={!previous} onClick={()=>compare(false)}>Current</button></div>}
+        {previous&&<p role="status">Before {frames[index].label}. Return to Current to apply another operation.</p>}
+        <Matrix grid={previous?frames[index-1].grid:grid} active={!previous&&step.move?(demo?step.move.to:move.to):undefined}/>
         <p className="text-sm text-ozzy-dim">Underlines mark leading entries. The vertical bar separates the right-hand side. A leading entry after the bar signals a contradiction.</p>
         <div className="flex flex-wrap gap-2">
           <button className={btn} disabled={!index} onClick={()=>jump(index-1)}>Undo</button>
@@ -115,8 +125,7 @@ function Bench({original,mode}:{original:Grid;mode:string}){
           </div>
         </details>
       </section>
-      <section className="ozzy-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <h2 className="font-bold text-xl">{!step.move?"Reduction complete":step.ref?"Continue to reduced form":"Choose a row operation"}</h2>
+      <section inert={previous} className="ozzy-panel rounded-2xl p-4 sm:p-5 space-y-4"><h2 className="font-bold text-xl">{!step.move?"Reduction complete":step.ref?"Continue to reduced form":"Choose a row operation"}</h2>
         {step.ref && <p>Leading entries move right as you go down. Zero rows are last. You can now solve below or inspect the reduced form.</p>}
         {!step.move?<p>{step.why}</p>:demo?<>
           <p>{step.why}</p><p className="font-mono text-ozzy-cyan">{describeMove(step.move)}</p>
@@ -142,6 +151,7 @@ function Bench({original,mode}:{original:Grid;mode:string}){
         <p role="status" className="text-sm text-ozzy-dim">{message}</p>
       </section>
     </div>
+    {pilots&&predictionControls}
     {step.ref && <SolutionSet key={index+serialize(grid)} original={original} echelon={grid} prediction={prediction}/>}
   </>;
 }
@@ -151,12 +161,12 @@ function Workshop({params}:{params:URLSearchParams}){
   const loaded=decode(raw);
   const [stage,setStage]=useState(params.get("stage")==="1");
   const [mode,setMode]=useState(modes.includes(params.get("mode")??"")?params.get("mode")!:modes[0]);
-  const [original,setOriginal]=useState(loaded??systems["First steps"]);
+  const [original,setOriginal]=useState(loaded??systems[opening]);
   const [draft,setDraft]=useState(original);
   const [revision,setRevision]=useState(0);
   const [seed,setSeed]=useState(0);
-  const [name,setName]=useState(loaded?"Shared system":"First steps");
-  const [issue,setIssue]=useState(raw&&!loaded?"Invalid shared matrix. Showing First steps.":"");
+  const [name,setName]=useState(loaded?"Shared system":opening);
+  const [issue,setIssue]=useState(raw&&!loaded?"Invalid shared matrix. Showing "+opening+".":"");
   const [scan,setScan]=useState("Independent");
   const [values,setValues]=useState([4,3,2]);
   const [hidden,setHidden]=useState(true);
@@ -176,11 +186,15 @@ function Workshop({params}:{params:URLSearchParams}){
     setDraft(Array.from({length:h},(_,i)=>Array.from({length:n+1},(_,j)=>
       j===n?draft[i]?.at(-1)??"0":j<draft[0].length-1?draft[i]?.[j]??"0":"0")));
   }
-  return <article className="mx-auto max-w-6xl space-y-5 pb-10" data-stage={stage}>
+  return <article className="systems mx-auto max-w-6xl space-y-5 pb-10" data-stage={stage}>
+    {pilots?<div className="sysHeading"><h1>Gaussian elimination workshop</h1>
+      <p>Clear the entries below each pivot. Which rows still add information?</p>
+      <label>Mode <select value={mode} onChange={e=>setMode(e.target.value)}>{modes.map(m=><option key={m}>{m}</option>)}</select></label>
+    </div>:<>
     <div className="flex flex-wrap justify-between items-center gap-3">
       <Link className="text-ozzy-cyan" href={"/linear-algebra?topic=systems"+flags}>← Systems and elimination</Link>
       <ShareEmbedBar statePath={"/linear-algebra/systems?"+query} stageMode={stage} onToggleStageMode={()=>setStage(!stage)}
-        onReset={()=>{setMode(modes[0]);setSeed(0);load(systems["First steps"],"First steps")}}/>
+        onReset={()=>{setMode(modes[0]);setSeed(0);load(systems[opening],opening)}}/>
     </div>
     <div className="space-y-2">
       <p className="text-sm font-mono text-ozzy-cyan">LINEAR ALGEBRA / SYSTEMS</p>
@@ -200,8 +214,11 @@ function Workshop({params}:{params:URLSearchParams}){
     </div>
     <div className="flex flex-wrap gap-2">{modes.map(m=><button key={m} className={btn} aria-pressed={mode===m}
       onClick={()=>setMode(m)}>{m}</button>)}</div>
+    </>}
     {mode===modes[3]?<Debug flags={flags}/>:<>
-      <div className="flex flex-wrap gap-2">
+      <details open={!pilots||undefined} className="sysOptions">
+        <summary>Change system · {name}</summary>
+        <div className="flex flex-wrap gap-2">
         {Object.entries(systems).map(([title,grid])=><button className={btn} key={title} aria-pressed={name===title} onClick={()=>load(grid,title)}>{title}</button>)}
         <button className={btn} aria-pressed={name==="Scanner"} onClick={()=>{load(scanner(scan,values),"Scanner");setHidden(true)}}>Scanner</button>
         <button className={btn} aria-expanded={custom} onClick={()=>{setDraft(original);setCustom(!custom);setIssue("")}}>Edit system</button>
@@ -234,12 +251,33 @@ function Workshop({params}:{params:URLSearchParams}){
       {issue && <p role="alert">{issue}</p>}
       <p className="text-sm text-ozzy-dim">{name} · Changing the system or mode restarts the steps. Copy link shares the starting problem.</p>
       {geometric && <Link className="inline-block text-ozzy-cyan underline" href={"/lab/rank-and-systems?a="+original.flatMap(r=>r.slice(0,2)).join(",")+"&b="+original.map(r=>r[2]).join(",")+flags}>Compare row and column geometry →</Link>}
+      </details>
       <Bench key={revision+mode} original={original} mode={mode}/>
       <details className="rounded-xl border border-white/15 p-4">
         <summary className="text-ozzy-cyan cursor-pointer">Why do row operations preserve solutions?</summary>
         <p className="mt-3">Every solution of the original equations also satisfies their scaled sums. Swapping twice, dividing by the same nonzero factor, or adding the opposite multiple recovers the original equations. Reversibility proves the solution sets agree in both directions.</p>
         <p className="mt-3">An equation 0 = 0 adds no constraint. An equation 0 = c with c nonzero is impossible. The same coefficient rows can therefore lead to very different solution sets.</p>
       </details>
+    </>}
+    {pilots&&<>
+      <details className="rounded-xl border border-white/20 p-4 space-y-3">
+        <summary className="cursor-pointer text-ozzy-cyan">Before elimination · From equations to rows</summary>
+        <p>A linear equation in x, y and z has the form ax + by + cz = d with fixed real coefficients. A missing variable has coefficient zero. Products of unknowns, such as xy, and powers such as x² are nonlinear.</p>
+        <p>Which of these can you enter as a row? Use the order x, y, z.</p>
+        <ol className="list-decimal pl-6"><li>3z − x = 4</li><li>xy + 3z = 4</li></ol>
+        <details>
+          <summary className="cursor-pointer text-ozzy-green">Check the rows</summary>
+          <p className="mt-2">Only the first. Its coefficients are [−1, 0, 3]. Append the constant for the augmented row [−1, 0, 3 | 4]. The second would need a variable coefficient, so it cannot be entered in this system.</p>
+        </details>
+        <p>A system is homogeneous when every right side is zero. The zero vector always solves it. Try the Homogeneous preset and find a second solution using its free variable.</p>
+      </details>
+      <p className="max-w-3xl text-ozzy-dim">Predict the solution count. Clear entries below each pivot to reach row echelon form (REF). Then solve upward or clear above each unit pivot for reduced row echelon form (RREF).</p>
+
+    <div className="flex flex-wrap justify-between items-center gap-3">
+      <Link className="text-ozzy-cyan" href={"/linear-algebra?topic=systems"+flags}>← Systems and elimination</Link>
+      <ShareEmbedBar statePath={"/linear-algebra/systems?"+query} stageMode={stage} onToggleStageMode={()=>setStage(!stage)}
+        onReset={()=>{setMode(modes[0]);setSeed(0);load(systems[opening],opening)}}/>
+    </div>
     </>}
   </article>;
 }
@@ -249,5 +287,6 @@ function Entry(){
   return <Workshop key={params.toString()} params={params}/>;
 }
 export default function SystemsPage(){
+  if(pilots)return <QueryStage component={Workshop}/>;
   return <Suspense fallback={<p>Loading systems…</p>}><Entry/></Suspense>;
 }

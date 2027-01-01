@@ -1,3 +1,5 @@
+// Exercise the original UI when rolling back. The pilot branch is covered in pilots.test.mjs.
+process.env.NEXT_PUBLIC_ARENA_PILOTS = "off";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";

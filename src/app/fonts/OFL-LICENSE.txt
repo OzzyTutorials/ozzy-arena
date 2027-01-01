@@ -6,6 +6,9 @@ next/font/local so production builds are deterministic, offline-safe, and free
 of external Google Fonts requests.
 
 Included Font Families & Copyright Notices:
+- source-sans-3-regular.woff2, source-sans-3-bold.woff2: Source Sans 3
+  © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name “Source”.
+  Original regular and bold OTFs repackaged as WOFF2, without glyph modifications.
 - montserrat-latin.woff2: Montserrat
   Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
 - inter-latin.woff2: Inter

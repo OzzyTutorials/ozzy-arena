@@ -1,4 +1,7 @@
 "use client";
+import {pilots} from "@/lib/pilots";
+import {QueryStage} from "@/components/pilot/Common";
+import {BiasLab} from "@/components/pilot/Bias";
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
@@ -1427,6 +1430,7 @@ function BiasVarianceCvLabInner() {
 }
 
 export default function BiasVarianceCvLabPage() {
+  if(pilots)return <QueryStage component={BiasLab}/>;
   return (
     <Suspense
       fallback={

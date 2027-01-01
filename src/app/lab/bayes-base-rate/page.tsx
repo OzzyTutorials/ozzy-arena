@@ -1,4 +1,7 @@
 "use client";
+import {pilots} from "@/lib/pilots";
+import {QueryStage} from "@/components/pilot/Common";
+import {BayesLab} from "@/components/pilot/Bayes";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -423,6 +426,7 @@ function BayesBaseRateLabInner() {
 }
 
 export default function BayesBaseRateLabPage() {
+  if(pilots)return <QueryStage component={BayesLab}/>;
   return (
     <Suspense
       fallback={

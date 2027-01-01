@@ -106,3 +106,33 @@ export const VERIFIED_VIDEOS: VideoCompanion[] = [
     verifiedLive: true,
   },
 ];
+
+type ExactPreset={kind:"exact";videoId:string;version:number;params:Record<string,string>;
+  view:string;expected:Record<string,number>;tolerance:number;question:string;challenge:string;frameAlt:string};
+export type PresetLink=
+ | {kind:"related";videoId:string;route:string;title:string}
+ | (ExactPreset & ({route:"/lab/bayes-base-rate";seed:null}|{route:"/lab/bias-variance-cv";seed:string}));
+
+export function companion(v:VideoCompanion):PresetLink{
+ if(v.id==="KK_bEibHUfs")return {
+  kind:"exact",version:1,videoId:v.id,route:"/lab/bayes-base-rate",
+  params:{p:"0.001",sens:"0.99",fpr:"0.01"},seed:null,view:"population",
+  expected:{tp:99,fp:999,posterior:99/1098},tolerance:1e-10,
+  question:"How can a detector with 99% sensitivity be wrong about 91% of its alarms?",
+  challenge:"Isolate the 1,098 alarms. Then double the base rate.",
+  frameAlt:"Among 100,000 people, 99 true alarms are outnumbered by 999 false alarms."
+ };
+ return {kind:"related",route:v.experimentPath,videoId:v.id,title:v.title};
+}
+export function companionPath(link:PresetLink){
+ if(link.kind==="related"){
+   if(!VERIFIED_VIDEOS.some(v=>v.id===link.videoId&&v.experimentPath===link.route)||!/^\/(?:lab\/|linear-algebra\/|data-science$)/.test(link.route))throw Error("Unknown companion");
+   return link.route;
+ }
+ const p=new URLSearchParams(link.params);
+ if(link.route==="/lab/bias-variance-cv"){
+  if(!/^[a-z0-9_-]{1,20}$/i.test(link.seed))throw Error("Missing reproducible seed");
+  p.set("seed",link.seed);p.set("mode",link.view);
+ }else if(link.view!=="population")p.set("view",link.view);
+ return link.route+"?"+p;
+}

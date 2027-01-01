@@ -1,4 +1,7 @@
 "use client";
+import {pilots} from "@/lib/pilots";
+import {QueryStage} from "@/components/pilot/Common";
+import {RidgeLab} from "@/components/pilot/Ridge";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -1398,6 +1401,7 @@ function RidgeLassoGeometryLabInner() {
 }
 
 export default function RidgeLassoGeometryLabPage() {
+  if(pilots)return <QueryStage component={RidgeLab}/>;
   return (
     <Suspense
       fallback={

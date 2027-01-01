@@ -12,7 +12,7 @@ export const metadata={title,description,alternates:{canonical:library},
 export default function Learn(){
   const schema={"@context":"https://schema.org","@type":"ItemList",name:title,
     itemListElement:guides.map((g,i)=>({"@type":"ListItem",position:i+1,name:g.title,url:SITE_URL+g.path}))};
-  return <article className="mx-auto max-w-6xl space-y-8 pb-12">
+  return <article className="guide learn-hub mx-auto max-w-6xl space-y-8 pb-12">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>
     <Link href="/linear-algebra" className="text-ozzy-cyan">← Linear algebra workshops</Link>
     <header className="space-y-4 max-w-4xl">
@@ -97,7 +97,7 @@ export default function Learn(){
       <div className="flex flex-wrap gap-4 text-ozzy-cyan underline">
         {[1,4,7].map(i=><Link key={i} href={guides[i].path+"#experiment"}>{guides[i].topic}</Link>)}
         <Link href="/videos">Video Companion Labs</Link>
-        <a href={YOUTUBE_CHANNEL_URL}>Ozzy Tutorials on YouTube</a>
+        <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer">Ozzy Tutorials on YouTube</a>
       </div>
     </section>
   </article>;

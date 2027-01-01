@@ -1,5 +1,7 @@
 "use client";
 
+import { pilots, isPilotRoute } from "@/lib/pilots";
+import { Appearance } from "@/components/pilot/Appearance";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, Fragment, Suspense, useEffect, useState } from "react";
@@ -58,6 +60,22 @@ function ShellChrome({
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  if(pilots&&isPilotRoute(pathname)){
+    const schema=getRouteStructuredData(pathname);
+    const links=[["/","Home"],["/linear-algebra","Linear Algebra"],["/data-science","Data Science"],["/videos","Videos"],["/daily","Daily"]];
+    return <div className="pilot">
+      {schema&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>}
+      {!isEmbed&&<header className="topline"><div className="mast">
+        <Link className="brand" href="/"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 3 29 16 16 29 3 16Z"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>Ozzy <span>Tutorials</span> Arena</Link>
+        <nav className="navlinks" aria-label="Primary navigation">{links.map(([to,label])=><Link href={to} key={to} aria-current={pathname===to?"page":undefined}>{label}</Link>)}</nav>
+        <div className="theme"><Appearance/><button className="hamburger" aria-expanded={menuOpen} aria-controls="pilot-nav" aria-label="Menu" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X/>:<Menu/>}</button></div>
+      </div>
+      {menuOpen&&<nav id="pilot-nav" aria-label="Mobile navigation">{links.map(([to,label])=><Link href={to} key={to} onClick={()=>setMenuOpen(false)}>{label}</Link>)}</nav>}</header>}
+      <main id="main-content" tabIndex={-1}><EmbedPath.Provider value={setActivePath} key={routeKey}>{children}</EmbedPath.Provider></main>
+      <footer><div className="flex"><strong>Ozzy Tutorials Arena</strong>{isEmbed?<a href={activePath||fullUrlWithoutEmbed} target="_blank" rel="noopener noreferrer">Open full page</a>:<a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer">@OzzyTutorials</a>}</div></footer>
+    </div>
+  }
 
   if (isEmbed) {
     return (
