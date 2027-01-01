@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useRef, useState } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
+import { classroomPath } from "@/lib/classroom";
 import { createRng } from "@/lib/prng";
 import { OZZY_COLORS } from "@/lib/theme";
 
@@ -14,6 +16,27 @@ interface Pt {
 }
 
 type PresetId = "leverage" | "parabola" | "monotonic" | "clean";
+
+const COORD_MIN = 0.3;
+const COORD_MAX = 9.7;
+
+function parsePreset(raw: string | null): PresetId {
+  if (raw === "leverage" || raw === "parabola" || raw === "monotonic" || raw === "clean") {
+    return raw;
+  }
+  return "leverage";
+}
+
+function clampCoord(value: number): number {
+  return Math.max(COORD_MIN, Math.min(COORD_MAX, Math.round(value * 10) / 10));
+}
+
+function parseCoord(raw: string | null, fallback: number): number {
+  if (raw === null || raw.trim() === "") return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  return clampCoord(parsed);
+}
 
 function makePreset(id: PresetId): { base: Pt[]; outlier: Pt } {
   const rng = createRng(`ds3-${id}`);
@@ -106,12 +129,25 @@ function computeRegression(pts: Pt[]) {
 }
 
 function CorrelationLeverageLabInner() {
-  const init = useMemo(() => makePreset("leverage"), []);
-  const [basePts, setBasePts] = useState<Pt[]>(init.base);
-  const [outlier, setOutlier] = useState<Pt>(init.outlier);
-  const [showSquares, setShowSquares] = useState(false);
-  const [showRobust, setShowRobust] = useState(true);
-  const [stageMode, setStageMode] = useState(false);
+  const searchParams = useSearchParams();
+  const embed = searchParams.get("embed") === "1";
+
+  const [activePreset, setActivePreset] = useState<PresetId>(() =>
+    parsePreset(searchParams.get("preset"))
+  );
+  const [basePts, setBasePts] = useState<Pt[]>(() =>
+    makePreset(parsePreset(searchParams.get("preset"))).base
+  );
+  const [outlier, setOutlier] = useState<Pt>(() => {
+    const preset = makePreset(parsePreset(searchParams.get("preset")));
+    return {
+      x: parseCoord(searchParams.get("ox"), preset.outlier.x),
+      y: parseCoord(searchParams.get("oy"), preset.outlier.y),
+    };
+  });
+  const [showSquares, setShowSquares] = useState(() => searchParams.get("squares") === "1");
+  const [showRobust, setShowRobust] = useState(() => searchParams.get("robust") !== "0");
+  const [stageMode, setStageMode] = useState(() => searchParams.get("stage") === "1");
   const [dragging, setDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
@@ -134,8 +170,8 @@ function CorrelationLeverageLabInner() {
     const x = ((nx - PAD) / (W - 2 * PAD)) * 10;
     const y = ((H - PAD - ny) / (H - 2 * PAD)) * 10;
     return {
-      x: Math.max(0.3, Math.min(9.7, Math.round(x * 10) / 10)),
-      y: Math.max(0.3, Math.min(9.7, Math.round(y * 10) / 10)),
+      x: clampCoord(x),
+      y: clampCoord(y),
     };
   };
 
@@ -146,11 +182,41 @@ function CorrelationLeverageLabInner() {
     setBasePts((prev) => [...prev.slice(-30), pt]);
   };
 
+  const handleOutlierKeyDown = (e: React.KeyboardEvent<SVGGElement>) => {
+    const step = 0.2;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setOutlier((prev) => ({ ...prev, x: clampCoord(prev.x - step) }));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setOutlier((prev) => ({ ...prev, x: clampCoord(prev.x + step) }));
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOutlier((prev) => ({ ...prev, y: clampCoord(prev.y - step) }));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setOutlier((prev) => ({ ...prev, y: clampCoord(prev.y + step) }));
+    }
+  };
+
   const loadPreset = (id: PresetId) => {
     const next = makePreset(id);
+    setActivePreset(id);
     setBasePts(next.base);
     setOutlier(next.outlier);
   };
+
+  const statePath = useMemo(() => {
+    const params = new URLSearchParams({
+      preset: activePreset,
+      ox: outlier.x.toFixed(1),
+      oy: outlier.y.toFixed(1),
+      squares: showSquares ? "1" : "0",
+      robust: showRobust ? "1" : "0",
+      stage: stageMode ? "1" : "0",
+    });
+    return `/lab/correlation-leverage?${params.toString()}`;
+  }, [activePreset, outlier.x, outlier.y, showSquares, showRobust, stageMode]);
 
   const olsP1 = toSvg(0, reg.intercept);
   const olsP2 = toSvg(10, reg.intercept + reg.slope * 10);
@@ -159,37 +225,41 @@ function CorrelationLeverageLabInner() {
   const outSvg = toSvg(outlier.x, outlier.y);
 
   return (
-    <div className="space-y-5">
+    <div data-stage={stageMode ? "true" : "false"} className="space-y-5 max-w-full overflow-x-clip">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-mono text-ozzy-green mb-1">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-ozzy-green mb-1">
             <span>DS-3 · INTERACTIVE VISUAL LAB</span>
-            <span className="text-ozzy-dim/50">|</span>
+            <span className="text-ozzy-dim/50" aria-hidden="true">|</span>
             <Link
-              href="/drill/correlation-calibration"
-              className="text-ozzy-cyan hover:underline inline-flex items-center gap-1"
+              href={classroomPath("/drill/correlation-calibration", embed)}
+              className="text-ozzy-cyan hover:underline inline-flex items-center gap-1 min-h-[44px] sm:min-h-0"
             >
-              Switch to Correlation Calibration Sprint <ArrowRight className="w-3 h-3" />
+              Switch to Correlation Calibration Sprint <ArrowRight className="w-3 h-3 shrink-0" />
             </Link>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white break-words">
             Correlation, Leverage Outliers &amp; OLS Residuals
           </h1>
         </div>
         <ShareEmbedBar
-          statePath="/lab/correlation-leverage"
+          statePath={statePath}
           stageMode={stageMode}
           onToggleStageMode={() => setStageMode((v) => !v)}
-          onReset={() => loadPreset("leverage")}
+          onReset={() => {
+            loadPreset("leverage");
+            setShowSquares(false);
+            setShowRobust(true);
+          }}
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className={`ozzy-panel rounded-2xl p-4 space-y-3 ${stageMode ? "lg:col-span-8" : "lg:col-span-7"}`}>
+        <div className={`ozzy-panel min-w-0 rounded-2xl p-4 space-y-3 ${stageMode ? "lg:col-span-8" : "lg:col-span-7"}`}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
             <span className="text-ozzy-coral">● Drag Coral Leverage Point · Click plane to add points</span>
-            <div className="flex items-center gap-3">
-              <label className="inline-flex items-center gap-1 text-ozzy-dim cursor-pointer">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-ozzy-dim cursor-pointer">
                 <input
                   type="checkbox"
                   checked={showSquares}
@@ -198,7 +268,7 @@ function CorrelationLeverageLabInner() {
                 />
                 SSE Squares
               </label>
-              <label className="inline-flex items-center gap-1 text-ozzy-dim cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-ozzy-dim cursor-pointer">
                 <input
                   type="checkbox"
                   checked={showRobust}
@@ -221,6 +291,7 @@ function CorrelationLeverageLabInner() {
                 setOutlier(fromClient(e.clientX, e.clientY));
               }}
               onPointerUp={() => setDragging(false)}
+              onPointerCancel={() => setDragging(false)}
               onPointerLeave={() => setDragging(false)}
             >
               {[0, 2, 4, 6, 8, 10].map((k) => {
@@ -291,26 +362,39 @@ function CorrelationLeverageLabInner() {
               })}
 
               {/* Draggable Coral Leverage Outlier */}
-              <circle cx={outSvg.sx} cy={outSvg.sy} r={14} fill="rgba(255,92,138,0.22)" />
-              <circle
-                cx={outSvg.sx}
-                cy={outSvg.sy}
-                r={8.5}
-                fill={OZZY_COLORS.coral}
-                stroke="#FFFFFF"
-                strokeWidth={2}
-                className="cursor-grab active:cursor-grabbing"
+              <g
+                role="slider"
+                tabIndex={0}
+                aria-label="Leverage outlier position"
+                aria-valuemin={COORD_MIN}
+                aria-valuemax={COORD_MAX}
+                aria-valuenow={outlier.x}
+                aria-valuetext={`x = ${outlier.x.toFixed(1)}, y = ${outlier.y.toFixed(1)}`}
+                className="cursor-grab active:cursor-grabbing focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffcd72]"
+                onKeyDown={handleOutlierKeyDown}
+                onClick={(e) => e.stopPropagation()}
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   e.currentTarget.setPointerCapture(e.pointerId);
                   setDragging(true);
                 }}
-              />
+              >
+                <circle cx={outSvg.sx} cy={outSvg.sy} r={26} fill="transparent" />
+                <circle cx={outSvg.sx} cy={outSvg.sy} r={14} fill="rgba(255,92,138,0.22)" />
+                <circle
+                  cx={outSvg.sx}
+                  cy={outSvg.sy}
+                  r={8.5}
+                  fill={OZZY_COLORS.coral}
+                  stroke="#FFFFFF"
+                  strokeWidth={2}
+                />
+              </g>
             </svg>
           </div>
         </div>
 
-        <div className={`space-y-4 ${stageMode ? "lg:col-span-4" : "lg:col-span-5"}`}>
+        <div className={`space-y-4 min-w-0 ${stageMode ? "lg:col-span-4" : "lg:col-span-5"}`}>
           <div className="ozzy-panel rounded-2xl p-4 space-y-3">
             <h2 className="font-display text-xs uppercase tracking-wider text-ozzy-dim font-semibold">
               Regression &amp; Correlation Traps
@@ -327,16 +411,65 @@ function CorrelationLeverageLabInner() {
                 <button
                   key={p.id}
                   type="button"
+                  aria-pressed={activePreset === p.id}
                   onClick={() => loadPreset(p.id)}
-                  className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs text-ozzy-dim hover:text-white hover:border-ozzy-cyan/50 transition-colors"
+                  className={`rounded-lg border px-2.5 py-2 min-h-[44px] text-xs transition-colors motion-reduce:transition-none ${
+                    activePreset === p.id
+                      ? "border-ozzy-cyan bg-ozzy-cyan/15 text-white font-semibold"
+                      : "border-white/15 bg-white/5 text-ozzy-dim hover:text-white hover:border-ozzy-cyan/50"
+                  }`}
                 >
                   {p.label}
                 </button>
               ))}
             </div>
             <div className="text-[11px] text-ozzy-dim/75 flex items-center gap-1">
-              <Plus className="w-3 h-3 text-ozzy-cyan" />
-              Click anywhere on the plot to add points ({allPts.length} active).
+              <Plus className="w-3 h-3 text-ozzy-cyan shrink-0" />
+              <span>Click anywhere on the plot to add points ({allPts.length} active).</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/10">
+              <label className="space-y-1 text-xs font-mono block min-w-0">
+                <span className="text-ozzy-coral">Outlier x</span>
+                <input
+                  type="number"
+                  aria-label="Outlier x coordinate"
+                  min={COORD_MIN}
+                  max={COORD_MAX}
+                  step={0.1}
+                  inputMode="decimal"
+                  value={outlier.x}
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    if (raw === "") return;
+                    const val = Number(raw);
+                    if (Number.isFinite(val)) {
+                      setOutlier((prev) => ({ ...prev, x: clampCoord(val) }));
+                    }
+                  }}
+                  className="w-full min-h-[44px] rounded-lg bg-black border border-ozzy-coral/35 px-2.5 py-2 text-white tabular-nums"
+                />
+              </label>
+              <label className="space-y-1 text-xs font-mono block min-w-0">
+                <span className="text-ozzy-coral">Outlier y</span>
+                <input
+                  type="number"
+                  aria-label="Outlier y coordinate"
+                  min={COORD_MIN}
+                  max={COORD_MAX}
+                  step={0.1}
+                  inputMode="decimal"
+                  value={outlier.y}
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    if (raw === "") return;
+                    const val = Number(raw);
+                    if (Number.isFinite(val)) {
+                      setOutlier((prev) => ({ ...prev, y: clampCoord(val) }));
+                    }
+                  }}
+                  className="w-full min-h-[44px] rounded-lg bg-black border border-ozzy-coral/35 px-2.5 py-2 text-white tabular-nums"
+                />
+              </label>
             </div>
           </div>
 

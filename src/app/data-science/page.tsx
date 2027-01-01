@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Flame, Play, Sliders } from "lucide-react";
+import { ArrowRight, BookOpen, Download, Flame, Play, Sliders } from "lucide-react";
 import { ARENA_MODULES, type ArenaModule } from "@/lib/catalog";
 
 export const metadata: Metadata = {
@@ -64,6 +64,35 @@ function ModuleCard({ mod }: { mod: ArenaModule }) {
     </div>
   );
 }
+
+const DS_NOTEBOOKS = [
+  {
+    id: "bayesian-ab-fdr",
+    title: "Bayesian Base-Rate, A/A Peeking, Wilson CIs & FDR",
+    desc: "Verify the 9.0% posterior trap, peeking false-positive inflation, Wald vs. Wilson 0/20 bounds, FWER, and Benjamini–Hochberg gap rescue.",
+    tools: "NumPy · SciPy · Matplotlib",
+  },
+  {
+    id: "logistic-roc-pr",
+    title: "Logistic Sigmoid, ROC vs. PR & Cost-Optimal Thresholds",
+    desc: "Check overflow-safe sigmoid at z = ±1000, ROC-AUC invariance vs. PR-AUC collapse at 1% prevalence, and Bayes cutoff C_FP / (C_FP + C_FN).",
+    tools: "NumPy · SciPy · scikit-learn",
+  },
+  {
+    id: "optimization-conditioning",
+    title: "Optimization Conditioning & Heavy-Ball Momentum",
+    desc: "Inspect rotated quadratic Hessians, the η > 2/λ₁ divergence cliff, optimal contraction (κ−1)/(κ+1), and momentum speedup.",
+    tools: "NumPy · Matplotlib",
+  },
+  {
+    id: "regularization-bias-variance",
+    title: "Bias–Variance, Ridge vs. Lasso & CV Leakage",
+    desc: "Verify QR polynomial Bias² + Variance + σ², 2D Ridge/Lasso soft-threshold KKT checks, and clean Pipeline vs. leaky SelectKBest CV.",
+    tools: "NumPy · SciPy · scikit-learn",
+  },
+];
+
+const DS_NOTEBOOKS_DIR = "/data-science/notebooks/";
 
 const FOUNDATION_LINKS = [
   {
@@ -179,6 +208,62 @@ export default function DataScienceHubPage() {
           {bridgeModules.map((mod) => (
             <ModuleCard key={mod.id} mod={mod} />
           ))}
+        </div>
+      </section>
+
+      <section className="ozzy-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-display text-xl sm:text-2xl font-semibold text-white">
+            Reproducible Data Science &amp; ML Math Python Notebooks ({DS_NOTEBOOKS.length})
+          </h2>
+          <p className="text-sm text-ozzy-dim/85">
+            Four clean, deterministic Jupyter notebooks (<code>nbformat: 4</code>, zero precomputed
+            outputs, Python 3.13 verification assertions) mirroring the math behind the interactive labs.
+          </p>
+          <p className="sm:hidden text-xs font-mono text-ozzy-dim">
+            Desktop Python asset (.ipynb) — download on a computer with JupyterLab.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {DS_NOTEBOOKS.map((nb) => (
+            <a
+              key={nb.id}
+              download
+              href={`${DS_NOTEBOOKS_DIR}${nb.id}.ipynb`}
+              className="group min-h-[44px] rounded-xl border border-white/15 bg-black/40 p-4 flex flex-col justify-between gap-3 hover:border-ozzy-cyan/60 transition-colors"
+            >
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-display text-sm sm:text-base font-semibold text-white group-hover:text-ozzy-cyan transition-colors">
+                    {nb.title}
+                  </h3>
+                  <Download className="w-4 h-4 shrink-0 text-ozzy-cyan mt-0.5" aria-hidden="true" />
+                </div>
+                <p className="text-xs text-ozzy-dim/85 leading-relaxed">{nb.desc}</p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                <span className="text-[11px] font-mono text-ozzy-green">{nb.tools}</span>
+                <span className="text-[11px] font-mono text-ozzy-cyan break-all">
+                  {nb.id}.ipynb
+                </span>
+              </div>
+            </a>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10 text-xs sm:text-sm text-ozzy-dim/90">
+          <p className="max-w-2xl">
+            Run locally in a dedicated Python 3.13 environment with{" "}
+            <code className="text-ozzy-cyan">python -m pip install -r requirements.txt</code> and{" "}
+            <code className="text-ozzy-cyan">python -m jupyter lab</code>.
+          </p>
+          <a
+            download
+            href={`${DS_NOTEBOOKS_DIR}requirements.txt`}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-ozzy-cyan/45 bg-ozzy-cyan/10 px-3.5 py-2 text-xs font-mono font-semibold text-ozzy-cyan hover:bg-ozzy-cyan hover:text-black transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            requirements.txt
+          </a>
         </div>
       </section>
 

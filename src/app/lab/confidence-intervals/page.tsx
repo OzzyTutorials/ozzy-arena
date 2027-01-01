@@ -388,7 +388,7 @@ function ConfidenceIntervalsLabInner() {
               role="tab"
               aria-selected={active}
               onClick={() => setPreset(tab.id)}
-              className={`inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg px-3 py-2 min-h-[44px] text-xs font-semibold transition-colors motion-reduce:transition-none ${
+              className={`inline-flex flex-auto sm:flex-initial whitespace-nowrap items-center justify-center gap-1.5 rounded-lg px-3 py-2 min-h-[44px] text-xs font-semibold transition-colors motion-reduce:transition-none ${
                 active
                   ? tab.id === "wald-zero-trap"
                     ? "bg-ozzy-coral text-black"

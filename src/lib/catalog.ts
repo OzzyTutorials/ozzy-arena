@@ -178,6 +178,21 @@ export const ARENA_MODULES: ArenaModule[] = [
     skills: ["Sigmoid & Log-Odds", "ROC-AUC Invariance", "Precision-Recall Imbalance Trap", "Cost-Optimal Thresholds"],
     youtubeUrl: YOUTUBE_CHANNEL_URL,
   },
+  {
+    id: "DS-7",
+    track: "data-science",
+    trackLabel: "Data Science",
+    title: "Multiple Testing, p-Hacking & False Discovery Rate (BH vs. Bonferroni)",
+    subtitle:
+      "Run 20 pure-noise tests to watch a 'significant' false discovery appear 64% of the time, then compare ultra-strict Bonferroni against Benjamini–Hochberg step-up FDR control.",
+    status: "live",
+    phaseLabel: "Live · Interactive",
+    labPath: "/lab/multiple-testing-fdr",
+    drillPath: "/drill/fdr-correction-arena",
+    drillSlug: "fdr-correction-arena",
+    skills: ["FWER 1-(1-α)ᵐ", "Bonferroni α/m", "Benjamini-Hochberg Step-Up", "FDR vs Power"],
+    youtubeUrl: YOUTUBE_CHANNEL_URL,
+  },
 
   // Track C: LA <-> DS Bridge
   {
@@ -238,6 +253,21 @@ export const ARENA_MODULES: ArenaModule[] = [
     drillPath: "/drill/regularization-geometry-arena",
     drillSlug: "regularization-geometry-arena",
     skills: ["L₁ Diamond Sparsity", "L₂ Ridge Shrinkage", "Soft-Thresholding", "Collinear Feature Splitting"],
+    youtubeUrl: YOUTUBE_CHANNEL_URL,
+  },
+  {
+    id: "BR-5",
+    track: "bridge",
+    trackLabel: "LA ↔ DS Bridge",
+    title: "Bias–Variance Tradeoff, QR Polynomials & CV Data Leakage",
+    subtitle:
+      "Decompose test MSE into Bias² + Variance + σ² across QR-fitted polynomial ensembles, then expose how pre-split feature screening fakes low cross-validation error on pure noise.",
+    status: "live",
+    phaseLabel: "Live · Bridge",
+    labPath: "/lab/bias-variance-cv",
+    drillPath: "/drill/generalization-arena",
+    drillSlug: "generalization-arena",
+    skills: ["Bias² + Variance + σ²", "QR Vandermonde Stability", "Interpolation Overfitting", "K-Fold Data Leakage"],
     youtubeUrl: YOUTUBE_CHANNEL_URL,
   },
 ];

@@ -1,0 +1,86 @@
+# Ozzy Tutorials Arena
+
+> Mathematics wasn't meant to be memorized—it was meant to be seen. Zero-login, browser-native interactive Linear Algebra, Probability, Statistics, and Data Science visual labs, seeded parameterized drills, study guides, daily intuition challenges, and reproducible Python notebooks by @OzzyTutorials.
+
+All routes are static, free, require zero login or cookies, and emit Schema.org JSON-LD (`WebApplication`, `CollectionPage`, `LearningResource`, `ItemList`, and `VideoObject`).
+
+## Hubs & Daily Challenge
+
+- [Arena Home](https://www.ozzytutorials.com/): Complete curriculum catalog, track filter, and local practice summary.
+- [Linear Algebra Hub](https://www.ozzytutorials.com/linear-algebra): Interactive workshops across Phases I–III.
+- [Data Science Hub](https://www.ozzytutorials.com/data-science): Probability, statistical intuition, LA ↔ DS bridge labs, and Data Science notebooks.
+- [YouTube Companion Labs](https://www.ozzytutorials.com/videos): Verified @OzzyTutorials videos and Shorts linked to exact pre-loaded lab presets.
+- [Daily Intuition Challenge](https://www.ozzytutorials.com/daily): 3-round seeded daily quantitative challenge rotating across linear algebra, Bayesian odds, and statistics.
+
+## Interactive Visual Labs (16)
+
+- [2D Linear Transformations & Determinants](https://www.ozzytutorials.com/lab/matrix-transformations): Drag basis vectors, inspect `det(A)`, shear, rotation, and singularity.
+- [Linear Systems, Column Space & Rank Collapse](https://www.ozzytutorials.com/lab/rank-and-systems): Row vs. column pictures of `Ax = b`, Rank-Nullity, and 3×3 RREF.
+- [Eigenvalues, Eigenvectors & Matrix Powers](https://www.ozzytutorials.com/lab/eigen-explorer): Sweep unit vectors to lock `Av = λv`, trace `A^k v`, and explore Markov equilibrium.
+- [Orthogonality, Projections & High-Dim Angles](https://www.ozzytutorials.com/lab/orthogonality-projections): Orthogonal projections and high-dimensional concentration around 90°.
+- [EDA, Distributions, Skewness & Summary-Stat Traps](https://www.ozzytutorials.com/lab/distribution-traps): Mean vs. median sensitivity and 5,000-sample Central Limit Theorem engine.
+- [Conditional Probability, Bayes & Base-Rate Fallacy](https://www.ozzytutorials.com/lab/bayes-base-rate): 1,000-person natural-frequency grid and sequential Bayesian updating.
+- [Correlation, Leverage Outliers & OLS Residuals](https://www.ozzytutorials.com/lab/correlation-leverage): Pearson vs. Spearman, OLS vs. Theil-Sen robust slope, and SSE squares.
+- [Hypothesis Testing, Power & A/B Peeking](https://www.ozzytutorials.com/lab/ab-testing-power): Power curves and 1,500 A/A peeking false-positive inflation runs.
+- [Confidence Intervals, Coverage & Bayesian Shrinkage](https://www.ozzytutorials.com/lab/confidence-intervals): 100-interval 95% coverage simulation, Wald vs. Wilson `0/20`, and Normal-Normal shrinkage.
+- [Logistic Regression, Decision Thresholds & ROC vs. PR Curves](https://www.ozzytutorials.com/lab/logistic-roc-pr): Sigmoid/log-odds curves, ROC invariance vs. PR collapse under imbalance, and cost-optimal cutoffs.
+- [Multiple Testing, p-Hacking & False Discovery Rate](https://www.ozzytutorials.com/lab/multiple-testing-fdr): FWER explosion, Bonferroni `α/m`, and Benjamini–Hochberg step-up FDR control.
+- [Least Squares: Residuals ↔ Orthogonal Projection](https://www.ozzytutorials.com/lab/least-squares-geometry): Synchronized scatter residuals and projection onto `Col(X)` in ℝ³.
+- [SVD & PCA: Eigen-Directions ↔ Maximum Variance](https://www.ozzytutorials.com/lab/svd-pca-studio): Population vs. empirical variance along a rotated projection axis.
+- [Gradient Descent, Hessian Conditioning & Momentum](https://www.ozzytutorials.com/lab/gradient-descent-conditioning): 2D quadratic loss contours, `2/λ_max` stability cliff, and heavy-ball momentum.
+- [Ridge (L₂) vs. Lasso (L₁) Regularization Geometry](https://www.ozzytutorials.com/lab/ridge-lasso-geometry): Exact 2D `L₁` diamond corner sparsity vs. `L₂` circle shrinkage and paths.
+- [Bias–Variance Tradeoff, QR Polynomials & CV Leakage](https://www.ozzytutorials.com/lab/bias-variance-cv): QR-fitted polynomial ensembles, `Bias² + Variance + σ²`, and leaky vs. clean k-fold CV.
+
+## Seeded Practice Drills (16)
+
+- [Transformation Detective](https://www.ozzytutorials.com/drill/transformation-detective)
+- [Rank-Nullity Arena](https://www.ozzytutorials.com/drill/rank-nullity-arena)
+- [Eigen Intuition](https://www.ozzytutorials.com/drill/eigen-intuition)
+- [Projection Challenge](https://www.ozzytutorials.com/drill/projection-challenge)
+- [EDA Detective](https://www.ozzytutorials.com/drill/eda-detective)
+- [Bayes Arena](https://www.ozzytutorials.com/drill/bayes-arena)
+- [Correlation Calibration](https://www.ozzytutorials.com/drill/correlation-calibration)
+- [Hypothesis Decision Arena](https://www.ozzytutorials.com/drill/hypothesis-decision-arena)
+- [Confidence Interval Arena](https://www.ozzytutorials.com/drill/confidence-interval-arena)
+- [Classification Metrics Arena](https://www.ozzytutorials.com/drill/classification-metrics-arena)
+- [FDR Correction Arena](https://www.ozzytutorials.com/drill/fdr-correction-arena)
+- [Least Squares Arena](https://www.ozzytutorials.com/drill/least-squares-arena)
+- [PCA Variance Arena](https://www.ozzytutorials.com/drill/pca-variance-arena)
+- [Optimization & Conditioning Arena](https://www.ozzytutorials.com/drill/optimization-conditioning-arena)
+- [Regularization Geometry Arena](https://www.ozzytutorials.com/drill/regularization-geometry-arena)
+- [Generalization & CV Arena](https://www.ozzytutorials.com/drill/generalization-arena)
+
+## Linear Algebra Curriculum & Deep Workshops
+
+- [Prerequisite Check & Topic Map](https://www.ozzytutorials.com/linear-algebra/start)
+- [Study Guides Index (9 Guides)](https://www.ozzytutorials.com/linear-algebra/learn)
+- [Vectors & Span](https://www.ozzytutorials.com/linear-algebra/vectors)
+- [Systems & RREF](https://www.ozzytutorials.com/linear-algebra/systems)
+- [Matrix Arithmetic & Transpose](https://www.ozzytutorials.com/linear-algebra/matrices)
+- [Planar Transformations & Inverses](https://www.ozzytutorials.com/linear-algebra/transformations)
+- [CT Scanner Inverse Problem](https://www.ozzytutorials.com/linear-algebra/scanner)
+- [Determinants](https://www.ozzytutorials.com/linear-algebra/determinants)
+- [LU Factorization](https://www.ozzytutorials.com/linear-algebra/factorization)
+- [Markov Chains](https://www.ozzytutorials.com/linear-algebra/markov-chains)
+- [Vector Spaces & Subspaces](https://www.ozzytutorials.com/linear-algebra/vector-spaces)
+- [Bases & Dimension](https://www.ozzytutorials.com/linear-algebra/bases)
+- [Four Fundamental Subspaces](https://www.ozzytutorials.com/linear-algebra/fundamental-subspaces)
+- [Inner Products & Norms](https://www.ozzytutorials.com/linear-algebra/inner-products)
+- [Orthogonality & Projections](https://www.ozzytutorials.com/linear-algebra/orthogonality)
+- [Gram–Schmidt & QR Factorization](https://www.ozzytutorials.com/linear-algebra/qr-factorization)
+- [Least Squares & Conditioning](https://www.ozzytutorials.com/linear-algebra/least-squares)
+- [Eigenvalues & Diagonalization](https://www.ozzytutorials.com/linear-algebra/eigenvalues)
+- [Spectral Theorem & Quadratic Forms](https://www.ozzytutorials.com/linear-algebra/spectral-theorem)
+- [SVD & Pseudoinverses](https://www.ozzytutorials.com/linear-algebra/svd)
+- [Principal Component Analysis](https://www.ozzytutorials.com/linear-algebra/pca)
+- [Integrated Applications (16 Cases)](https://www.ozzytutorials.com/linear-algebra/applications)
+- [Reasoning Challenges (24 Cases)](https://www.ozzytutorials.com/linear-algebra/challenges)
+
+## Reproducible Python Notebooks (17 Clean, Output-Free Desktop Assets)
+
+- [Linear Algebra Notebooks Hub (13 Notebooks)](https://www.ozzytutorials.com/linear-algebra/python)
+- [Bayesian Updating, A/B Peeking, Wilson CI & FDR](https://www.ozzytutorials.com/data-science/notebooks/bayesian-ab-fdr.ipynb)
+- [Logistic Regression, ROC-AUC Invariance & PR Curves](https://www.ozzytutorials.com/data-science/notebooks/logistic-roc-pr.ipynb)
+- [Hessian Conditioning, Gradient Descent & Momentum](https://www.ozzytutorials.com/data-science/notebooks/optimization-conditioning.ipynb)
+- [Regularization, Bias–Variance & Clean K-Fold CV](https://www.ozzytutorials.com/data-science/notebooks/regularization-bias-variance.ipynb)
+- [Sitemap XML](https://www.ozzytutorials.com/sitemap.xml)

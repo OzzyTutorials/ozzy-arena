@@ -63,7 +63,7 @@ export default function OpenGraphImage() {
               color: "#00FF88",
             }}
           >
-            {`${ARENA_MODULES.length} Seeded Drills & 13 Notebooks`}
+            {`${ARENA_MODULES.length} Seeded Drills & 17 Notebooks`}
           </div>
           <div
             style={{

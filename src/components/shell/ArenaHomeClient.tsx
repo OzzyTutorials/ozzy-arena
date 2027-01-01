@@ -105,7 +105,7 @@ export function ArenaHomeClient() {
         <div className="relative z-10 max-w-3xl space-y-4">
           <div className="inline-flex flex-wrap items-center gap-2 text-xs font-mono">
             <span className="rounded-full border border-ozzy-green/40 bg-ozzy-green/10 px-2.5 py-0.5 text-ozzy-green">
-              19-topic curriculum · {ARENA_MODULES.length} interactive labs · 13 notebooks
+              19-topic curriculum · {ARENA_MODULES.length} interactive labs · 17 notebooks
             </span>
             <span className="rounded-full border border-ozzy-cyan/30 bg-ozzy-cyan/10 px-2.5 py-0.5 text-ozzy-cyan">
               No login required

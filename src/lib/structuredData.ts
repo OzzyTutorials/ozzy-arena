@@ -227,6 +227,8 @@ export function getRouteStructuredData(pathname: string): Record<string, unknown
           thumbnailUrl: [`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`],
           contentUrl: video.youtubeUrl,
           embedUrl: `https://www.youtube.com/embed/${video.id}`,
+          uploadDate: video.uploadDate,
+          duration: video.duration,
           url: `${SITE_URL}${video.experimentPath}`,
           isAccessibleForFree: true,
           publisher: PROVIDER,

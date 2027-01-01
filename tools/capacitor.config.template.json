@@ -1,0 +1,9 @@
+{
+  "appId": "com.ozzytutorials.arena",
+  "appName": "Ozzy Arena",
+  "webDir": "out",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
