@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, Fragment, Suspense, useState } from "react";
-import { ExternalLink, Flame, Home, Sparkles } from "lucide-react";
+import { ExternalLink, Flame, Home, Play, Sparkles } from "lucide-react";
 import { YOUTUBE_CHANNEL_URL } from "@/lib/catalog";
 
 export const EmbedPath = createContext<((path: string) => void) | null>(null);
@@ -92,6 +92,12 @@ function ShellChrome({
       label: "Data Science",
       icon: Sparkles,
       active: pathname.startsWith("/data-science"),
+    },
+    {
+      href: "/videos",
+      label: "Video Labs",
+      icon: Play,
+      active: pathname === "/videos",
     },
     {
       href: "/daily",

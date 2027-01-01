@@ -100,7 +100,7 @@ export const ARENA_MODULES: ArenaModule[] = [
     drillSlug: "eda-detective",
     skills: ["Mean vs Median", "Outlier Sensitivity", "CLT Monte Carlo", "Standard Error"],
     videoTieIn: "Companion to Levels of Measurement & EDA Shorts",
-    youtubeUrl: YOUTUBE_CHANNEL_URL,
+    youtubeUrl: "https://www.youtube.com/watch?v=76TYaBFozDc",
   },
   {
     id: "DS-2",
@@ -116,7 +116,7 @@ export const ARENA_MODULES: ArenaModule[] = [
     drillSlug: "bayes-arena",
     skills: ["Base-Rate Fallacy", "Precision / PPV", "Sequential Updating", "Natural Frequencies"],
     videoTieIn: "Companion to Base-Rate Fallacy Short",
-    youtubeUrl: YOUTUBE_CHANNEL_URL,
+    youtubeUrl: "https://www.youtube.com/shorts/KK_bEibHUfs",
   },
   {
     id: "DS-3",

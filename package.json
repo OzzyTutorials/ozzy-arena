@@ -17,7 +17,7 @@
     "test:exports": "node tools/export.mjs --test",
     "test:discovery": "node tests/discovery-http.mjs",
     "test:notebooks": "python tests/notebooks.py",
-    "test": "node --experimental-strip-types --test tests/tier0.test.mjs tests/classroom.test.mjs tests/vectors.test.mjs tests/systems.test.mjs tests/matrices.test.mjs tests/transformations.test.mjs tests/scanner.test.mjs tests/reasoning.test.mjs tests/guides.test.mjs tests/foundations.test.mjs tests/determinants.test.mjs tests/factorization.test.mjs tests/markov.test.mjs tests/spaces.test.mjs tests/bases.test.mjs tests/fundamental.test.mjs tests/applications.test.mjs tests/geometry.test.mjs tests/projections.test.mjs tests/qr.test.mjs tests/leastSquares.test.mjs tests/eigen.test.mjs tests/spectral.test.mjs tests/svd.test.mjs tests/pca.test.mjs tests/phase3Applications.test.mjs tests/sprint1Seo.test.mjs"
+    "test": "node --experimental-strip-types --test tests/tier0.test.mjs tests/classroom.test.mjs tests/vectors.test.mjs tests/systems.test.mjs tests/matrices.test.mjs tests/transformations.test.mjs tests/scanner.test.mjs tests/reasoning.test.mjs tests/guides.test.mjs tests/foundations.test.mjs tests/determinants.test.mjs tests/factorization.test.mjs tests/markov.test.mjs tests/spaces.test.mjs tests/bases.test.mjs tests/fundamental.test.mjs tests/applications.test.mjs tests/geometry.test.mjs tests/projections.test.mjs tests/qr.test.mjs tests/leastSquares.test.mjs tests/eigen.test.mjs tests/spectral.test.mjs tests/svd.test.mjs tests/pca.test.mjs tests/phase3Applications.test.mjs tests/sprint1Seo.test.mjs tests/sprint3Flywheel.test.mjs"
   },
   "dependencies": {
     "katex": "^0.16.47",

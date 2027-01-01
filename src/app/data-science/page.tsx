@@ -131,6 +131,13 @@ export default function DataScienceHubPage() {
             Daily Challenge
           </Link>
           <Link
+            href="/videos"
+            className="inline-flex items-center gap-2 rounded-xl border border-ozzy-coral/40 bg-ozzy-coral/10 px-4 py-2.5 text-sm font-semibold text-ozzy-coral hover:bg-ozzy-coral/20 transition-colors"
+          >
+            <Play className="w-4 h-4" />
+            Video Labs
+          </Link>
+          <Link
             href="/linear-algebra"
             className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-white hover:border-ozzy-cyan transition-colors"
           >

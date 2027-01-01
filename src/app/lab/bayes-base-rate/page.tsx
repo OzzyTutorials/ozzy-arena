@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
-import { ArrowRight, Repeat, Sparkles } from "lucide-react";
+import { ArrowRight, ExternalLink, Repeat, Sparkles } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng } from "@/lib/prng";
@@ -15,6 +15,12 @@ interface BayesParams {
 }
 
 const BAYES_PRESETS: { id: string; label: string; params: BayesParams; note: string }[] = [
+  {
+    id: "short91",
+    label: "99% Accurate → 91% Wrong (Short)",
+    params: { p: 0.001, sens: 0.99, fpr: 0.01 },
+    note: "Exact @OzzyTutorials Short preset: 0.1% base rate + 99% accurate test → only 9.0% true positives (91% false alarms)!",
+  },
   {
     id: "disease",
     label: "Rare Disease 1% Trap",
@@ -138,6 +144,16 @@ function BayesBaseRateLabInner() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             Bayes&apos; Theorem &amp; The Base-Rate Fallacy
           </h1>
+          <div className="mt-2">
+            <a
+              href="https://www.youtube.com/shorts/KK_bEibHUfs"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-ozzy-coral/40 bg-ozzy-coral/10 px-3 py-1 text-xs font-medium text-ozzy-coral hover:bg-ozzy-coral/20 transition-colors"
+            >
+              Watch the 60s Short <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
         </div>
         <ShareEmbedBar
           statePath={statePath}

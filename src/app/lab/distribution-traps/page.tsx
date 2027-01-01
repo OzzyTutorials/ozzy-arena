@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
-import { ArrowRight, BarChart3, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, ExternalLink, Sparkles, Zap } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng } from "@/lib/prng";
@@ -197,6 +197,16 @@ function DistributionTrapsLabInner() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             EDA, Distribution Traps &amp; Central Limit Theorem
           </h1>
+          <div className="mt-2">
+            <a
+              href="https://www.youtube.com/watch?v=76TYaBFozDc"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-ozzy-coral/40 bg-ozzy-coral/10 px-3 py-1 text-xs font-medium text-ozzy-coral hover:bg-ozzy-coral/20 transition-colors"
+            >
+              Watch Levels of Measurement Video <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
         </div>
         <ShareEmbedBar
           statePath={statePath}

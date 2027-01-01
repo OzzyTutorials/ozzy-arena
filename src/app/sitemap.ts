@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...[library,foundationsPath,...guides.map(g=>g.path)].map(path=>({url:SITE_URL+path,priority:0.9})),
     { url: SITE_URL, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
     { url: `${SITE_URL}/data-science`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
+    { url: `${SITE_URL}/videos`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/linear-algebra`, lastModified: now, priority: 0.95 },
     { url: `${SITE_URL}/linear-algebra/vectors`, lastModified: now, priority: 0.95 },
     { url: `${SITE_URL}/linear-algebra/systems`, lastModified: now, priority: 0.95 },

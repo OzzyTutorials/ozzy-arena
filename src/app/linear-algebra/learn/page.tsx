@@ -96,6 +96,7 @@ export default function Learn(){
       <p>Pause before the result. Predict what changes, then test your prediction with the matching example.</p>
       <div className="flex flex-wrap gap-4 text-ozzy-cyan underline">
         {[1,4,7].map(i=><Link key={i} href={guides[i].path+"#experiment"}>{guides[i].topic}</Link>)}
+        <Link href="/videos">Video Companion Labs</Link>
         <a href={YOUTUBE_CHANNEL_URL}>Ozzy Tutorials on YouTube</a>
       </div>
     </section>

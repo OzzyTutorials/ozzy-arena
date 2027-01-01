@@ -513,6 +513,13 @@ function DailyChallengeInner() {
               {copied ? "Share Card Copied!" : "Copy Spoiler-Free Share Card"}
             </button>
 
+            <Link
+              href="/videos"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-ozzy-cyan/40 bg-ozzy-cyan/10 px-4 py-2.5 text-xs sm:text-sm font-medium text-ozzy-cyan hover:bg-ozzy-cyan/20 transition-colors"
+            >
+              Video Labs
+            </Link>
+
             <a
               href={YOUTUBE_CHANNEL_URL}
               target="_blank"
