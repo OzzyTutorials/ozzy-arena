@@ -30,7 +30,7 @@ function runGuard(payload) {
 test("Plugin manifest, hooks.json, and AGENTS.md are valid, clean, and within size limits", () => {
   const manifest = JSON.parse(readFileSync(join(PLUGIN_ROOT, "plugin.json"), "utf8"));
   assert.equal(manifest.name, "ozzy-arena");
-  assert.equal(manifest.version, "1.1.0");
+  assert.equal(manifest.version, "1.2.0");
 
   const hooks = JSON.parse(readFileSync(join(PLUGIN_ROOT, "hooks.json"), "utf8"));
   assert.ok(Array.isArray(hooks["ozzy-safety-guard"]?.PreToolUse));
@@ -47,7 +47,8 @@ test("Plugin manifest, hooks.json, and AGENTS.md are valid, clean, and within si
 test("Custom agents and skills have valid frontmatter and zero stale AppShell instructions", () => {
   const agentDir = join(PLUGIN_ROOT, "agents");
   const agentFiles = readdirSync(agentDir).filter((f) => f.endsWith(".md"));
-  assert.ok(agentFiles.length >= 2);
+  assert.ok(agentFiles.length >= 3);
+  assert.ok(agentFiles.includes("growth-and-telemetry-analyst.md"));
 
   for (const file of agentFiles) {
     const text = readFileSync(join(agentDir, file), "utf8");
@@ -64,7 +65,8 @@ test("Custom agents and skills have valid frontmatter and zero stale AppShell in
 
   const skillsDir = join(PLUGIN_ROOT, "skills");
   const skillNames = readdirSync(skillsDir);
-  assert.ok(skillNames.length >= 3);
+  assert.ok(skillNames.length >= 4);
+  assert.ok(skillNames.includes("audit-seo-and-growth"));
 
   for (const skill of skillNames) {
     const skillText = readFileSync(join(skillsDir, skill, "SKILL.md"), "utf8");

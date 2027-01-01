@@ -76,6 +76,7 @@ function PythonLab(){
         <a download href={dir+lab.id+".ipynb"} className="inline-flex items-center gap-2 rounded-lg bg-ozzy-cyan text-black font-semibold px-4 py-3">
           <Download size={18}/> Download notebook
         </a>
+        <p className="sm:hidden text-xs font-mono text-ozzy-dim">Desktop Python asset (.ipynb) — download on a computer with JupyterLab.</p>
       </section>
       <section className="ozzy-panel rounded-2xl p-5 space-y-4">
         <h2 className="text-xl font-bold">Predict before running</h2>
@@ -95,6 +96,7 @@ function PythonLab(){
     <section className="ozzy-panel rounded-xl p-5 space-y-3">
       <h2 className="font-bold text-xl">Phase III notebooks · Geometry, Spectral Theory &amp; Data Science</h2>
       <p className="text-sm text-ozzy-dim">Six additional reproducible notebooks with verification assertions and zero precomputed outputs.</p>
+      <p className="sm:hidden text-xs font-mono text-ozzy-dim">Desktop Python asset (.ipynb) — download on a computer with JupyterLab.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {[
           ["projections-qr", "Orthogonal projections & QR stability"],

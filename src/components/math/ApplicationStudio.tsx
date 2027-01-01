@@ -81,6 +81,7 @@ function CaseStudy({item}:{item:typeof cases[number]}){
       <p>Run the notebook in order, then change a setting. Compare your prediction with the calculated result.</p>
       <div className="flex flex-wrap gap-4 items-center">
         <a className={primary} download href={"/linear-algebra/notebooks/"+book.id+".ipynb"}>Download {book.id}.ipynb</a>
+        <span className="sm:hidden text-xs font-mono text-ozzy-dim">Desktop Python (.ipynb)</span>
         <Link className="underline text-ozzy-cyan" href="/linear-algebra/python">JupyterLab setup</Link>
         <Link className="underline text-ozzy-cyan" href={"/linear-algebra/"+model.lab}>Explore the related lab →</Link>
       </div>
@@ -115,6 +116,7 @@ function Phase3CaseStudy({item}:{item:typeof phase3Cases[number]}){
     </div>
     <div className="border-t border-white/20 pt-4 flex flex-wrap gap-4 items-center">
       <a className={primary} download href={"/linear-algebra/notebooks/"+item.notebook+".ipynb"}>Download {item.notebook}.ipynb</a>
+      <span className="sm:hidden text-xs font-mono text-ozzy-dim">Desktop Python (.ipynb)</span>
       <Link className="underline text-ozzy-cyan" href={item.workshop}>Open matching interactive workshop →</Link>
       <Link className="underline text-ozzy-cyan" href="/linear-algebra/python">JupyterLab setup</Link>
     </div>

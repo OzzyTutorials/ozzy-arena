@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, Fragment, Suspense, useState } from "react";
 import { ExternalLink, Flame, Home, Play, Sparkles } from "lucide-react";
 import { YOUTUBE_CHANNEL_URL } from "@/lib/catalog";
+import { getRouteStructuredData } from "@/lib/structuredData";
 
 export const EmbedPath = createContext<((path: string) => void) | null>(null);
 
@@ -107,8 +108,18 @@ function ShellChrome({
     },
   ];
 
+  const routeSchema = getRouteStructuredData(pathname);
+
   return (
     <div className="min-h-screen ozzy-grid-bg flex flex-col">
+      {routeSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(routeSchema).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <header className="sticky top-0 z-40 border-b border-ozzy-cyan/15 bg-black/85 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="pt-2 pb-1">

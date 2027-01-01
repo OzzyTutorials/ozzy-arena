@@ -13,6 +13,9 @@ const modules = new Map([
   ["next/navigation", {useSearchParams: () => params}],
   ["next/link", props => createElement("a",props)],
   ["./AppShell", {EmbedPath:createContext(null)}],
+  ["@vercel/analytics", { track: () => {} }],
+  ["@vercel/analytics/react", { Analytics: () => null }],
+  ["@vercel/analytics/next", { Analytics: () => null }],
 ]);
 
 export function load(id) {

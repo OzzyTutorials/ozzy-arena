@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 
+export const dynamic = "force-static";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -50,7 +51,7 @@ export default function OpenGraphImage() {
               color: "#00D9FF",
             }}
           >
-            10 Visual Labs
+            19 Topics &amp; 10 Visual Labs
           </div>
           <div
             style={{
@@ -61,7 +62,7 @@ export default function OpenGraphImage() {
               color: "#00FF88",
             }}
           >
-            10 Parameterized Drills
+            10 Seeded Drills &amp; 13 Notebooks
           </div>
           <div
             style={{
@@ -72,7 +73,7 @@ export default function OpenGraphImage() {
               color: "#FF5C8A",
             }}
           >
-            Explore at your own pace
+            Free · Zero Login
           </div>
         </div>
       </div>

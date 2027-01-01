@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { AppShell } from "@/components/shell/AppShell";
+import { ArenaTelemetry } from "@/components/shell/ArenaTelemetry";
 import { SITE_URL } from "@/lib/site";
 
 const montserrat = localFont({
@@ -35,6 +36,15 @@ const jetbrainsMono = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32", type: "image/x-icon" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   title: {
     default: "Ozzy Tutorials Arena — Interactive Linear Algebra & Data Science Labs",
     template: "%s | Ozzy Tutorials Arena",
@@ -106,6 +116,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <AppShell>{children}</AppShell>
+        <ArenaTelemetry />
       </body>
     </html>
   );

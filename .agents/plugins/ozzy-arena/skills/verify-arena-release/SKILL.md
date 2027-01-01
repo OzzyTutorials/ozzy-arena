@@ -57,8 +57,9 @@ if ($leaks -ne 0) { exit 1 }
    $env:REVIEW_PORT = "$port"
    npm.cmd run test:discovery
    ```
-4. Confirm canonical URLs, unique titles on static guide/workshop pages, sitemap parity, notebook downloads (`nbformat: 4`, `0` dirty code cells), and HTTP `404` on all private paths (`/.local-only/*`, `/instructor/*`, `/resources/*.json`, `/tools/*`).
-5. Stop **only** the server PID you spawned (leave any pre-existing PID on `3211` untouched).
+4. Confirm canonical URLs, unique titles on static guide/workshop pages, sitemap parity, notebook downloads (`nbformat: 4`, `0` dirty code cells), `HTTP 200` on `/favicon.ico`, `/manifest.webmanifest`, `/icon-192.png`, and `/apple-touch-icon.png`, and HTTP `404` on all private paths (`/.local-only/*`, `/instructor/*`, `/resources/*.json`, `/tools/*`).
+5. When `next.config.mjs` or metadata routes change, also confirm `$env:NEXT_BUILD_TARGET = "capacitor"; npm.cmd run build` exports cleanly to `out/`, then clear `NEXT_BUILD_TARGET`, remove temporary `out/`, and restore the standard production build.
+6. Stop **only** the server PID you spawned (leave any pre-existing PID on `3211` untouched).
 
 ## 4. Conditional Browser UI & Mobile Check
 

@@ -3,6 +3,7 @@
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {guides,paths,readBook,reviewKey,schedule,type Guide,type RecordBook} from "@/lib/guides";
+import {readStorageItem,removeStorageItem,writeStorageItem} from "@/lib/progressStore";
 
 const button="rounded-lg border border-white/30 px-4 py-3 hover:border-ozzy-cyan aria-pressed:border-ozzy-cyan aria-pressed:bg-ozzy-cyan/10 aria-pressed:text-ozzy-cyan";
 
@@ -11,22 +12,33 @@ function useBook(){
   const [remember,setRemember]=useState(false);
   const [error,setError]=useState("");
   useEffect(()=>{
+    let active=true;
     function refresh(){
-      try{
-        const saved=localStorage.getItem(reviewKey);
-        setBook(readBook(saved));setRemember(saved!==null);
-      }catch{setError("Device storage unavailable. Practice still works.")}
+      void readStorageItem(reviewKey)
+        .then(saved=>{
+          if(!active)return;
+          setBook(readBook(saved));setRemember(saved!==null);
+        })
+        .catch(()=>{
+          if(!active)return;
+          setError("Device storage unavailable. Practice still works.");
+        });
     }
     refresh();
     window.addEventListener("storage",refresh);
-    return ()=>window.removeEventListener("storage",refresh);
+    return ()=>{active=false;window.removeEventListener("storage",refresh)};
   },[]);
   function save(next:RecordBook|null){
-    try{
-      if(next)localStorage.setItem(reviewKey,JSON.stringify(next));
-      else localStorage.removeItem(reviewKey);
-      setRemember(!!next);setBook(next??{});setError("");
-    }catch{setError("Could not change device storage. Practice still works.")}
+    const op=next
+      ? writeStorageItem(reviewKey,JSON.stringify(next))
+      : removeStorageItem(reviewKey);
+    void op
+      .then(()=>{
+        setRemember(!!next);setBook(next??{});setError("");
+      })
+      .catch(()=>{
+        setError("Could not change device storage. Practice still works.");
+      });
   }
   const control=<div className="text-sm text-ozzy-dim space-y-2">
     <p>Optional review stores topic IDs, review intervals and due dates only on this device. A missed check is due now. Correct checks return after 1, 3 and then 7 days.</p>

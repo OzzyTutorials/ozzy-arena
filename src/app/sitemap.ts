@@ -4,6 +4,8 @@ import {guides,library} from "@/lib/guides";
 import {foundationsPath} from "@/lib/foundations";
 import { SITE_URL } from "@/lib/site";
 
+export const dynamic = "force-static";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [

@@ -1,8 +1,58 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { trackDailyCompleted, trackDrillCompleted } from "@/lib/telemetry";
 
 const STORAGE_KEY = "ozzy_arena_v1";
+
+export interface StorageDriver {
+  getItem(key: string): string | null | Promise<string | null>;
+  setItem(key: string, value: string): void | Promise<void>;
+  removeItem(key: string): void | Promise<void>;
+}
+
+const browserStorageDriver: StorageDriver = {
+  getItem(key: string) {
+    if (typeof window === "undefined") {
+      throw new Error("Device storage unavailable");
+    }
+    return window.localStorage.getItem(key);
+  },
+  setItem(key: string, value: string) {
+    if (typeof window === "undefined") {
+      throw new Error("Device storage unavailable");
+    }
+    window.localStorage.setItem(key, value);
+  },
+  removeItem(key: string) {
+    if (typeof window === "undefined") {
+      throw new Error("Device storage unavailable");
+    }
+    window.localStorage.removeItem(key);
+  },
+};
+
+let activeDriver: StorageDriver = browserStorageDriver;
+
+export function configureStorageDriver(driver: StorageDriver): void {
+  activeDriver = driver;
+}
+
+export function resetStorageDriver(): void {
+  activeDriver = browserStorageDriver;
+}
+
+export async function readStorageItem(key: string): Promise<string | null> {
+  return await activeDriver.getItem(key);
+}
+
+export async function writeStorageItem(key: string, value: string): Promise<void> {
+  await activeDriver.setItem(key, value);
+}
+
+export async function removeStorageItem(key: string): Promise<void> {
+  await activeDriver.removeItem(key);
+}
 
 export interface DrillRecord {
   attempts: number;
@@ -50,19 +100,33 @@ function computeDailyStreak(history: Record<string, DailyRecord>): number {
   return streak;
 }
 
-export function readProgress(): ArenaProgress {
-  if (typeof window === "undefined") return DEFAULT_PROGRESS;
+function parseProgress(raw: string | null): ArenaProgress {
+  if (!raw) return DEFAULT_PROGRESS;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<ArenaProgress>;
-    const dailyHistory = Object.fromEntries(Object.entries(parsed.dailyHistory ?? {}).filter(([key, d]) =>
-      d && d.date === key && Array.isArray(d.rounds) && d.rounds.length === 3 &&
-      d.rounds.every(x => Number.isInteger(x) && x >= 0 && x <= 100) &&
-      d.score === d.rounds.reduce((sum,x) => sum+x, 0)));
-    const drills = Object.fromEntries(Object.entries(parsed.drills ?? {}).filter(([,d]) =>
-      d && [d.attempts,d.correct,d.bestStreak,d.streak].every(x => Number.isSafeInteger(x) && x >= 0) &&
-      d.correct <= d.attempts && d.streak <= d.bestStreak && d.bestStreak <= d.correct));
+    const dailyHistory = Object.fromEntries(
+      Object.entries(parsed.dailyHistory ?? {}).filter(
+        ([key, d]) =>
+          d &&
+          d.date === key &&
+          Array.isArray(d.rounds) &&
+          d.rounds.length === 3 &&
+          d.rounds.every((x) => Number.isInteger(x) && x >= 0 && x <= 100) &&
+          d.score === d.rounds.reduce((sum, x) => sum + x, 0)
+      )
+    );
+    const drills = Object.fromEntries(
+      Object.entries(parsed.drills ?? {}).filter(
+        ([, d]) =>
+          d &&
+          [d.attempts, d.correct, d.bestStreak, d.streak].every(
+            (x) => Number.isSafeInteger(x) && x >= 0
+          ) &&
+          d.correct <= d.attempts &&
+          d.streak <= d.bestStreak &&
+          d.bestStreak <= d.correct
+      )
+    );
     return {
       drills,
       dailyHistory,
@@ -73,10 +137,20 @@ export function readProgress(): ArenaProgress {
   }
 }
 
+export function readProgress(): ArenaProgress {
+  if (typeof window === "undefined") return DEFAULT_PROGRESS;
+  try {
+    const raw = browserStorageDriver.getItem(STORAGE_KEY);
+    return typeof raw === "string" || raw === null ? parseProgress(raw) : DEFAULT_PROGRESS;
+  } catch {
+    return DEFAULT_PROGRESS;
+  }
+}
+
 export function writeProgress(next: ArenaProgress): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    void Promise.resolve(activeDriver.setItem(STORAGE_KEY, JSON.stringify(next))).catch(() => {});
   } catch {
     // Ignore storage quota errors in embedded iframes
   }
@@ -87,8 +161,23 @@ export function useArenaProgress() {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setProgress(readProgress());
-    setHydrated(true);
+    let active = true;
+    void readStorageItem(STORAGE_KEY)
+      .then((raw) => {
+        if (active) {
+          setProgress(parseProgress(raw));
+          setHydrated(true);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setProgress(DEFAULT_PROGRESS);
+          setHydrated(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const recordDrillAttempt = useCallback((slug: string, isCorrect: boolean) => {
@@ -116,7 +205,10 @@ export function useArenaProgress() {
           },
         },
       };
-      writeProgress(next);
+      void writeStorageItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      if (attempts % 5 === 0) {
+        trackDrillCompleted(slug, attempts, streak);
+      }
       return next;
     });
   }, []);
@@ -139,7 +231,8 @@ export function useArenaProgress() {
         dailyHistory,
         dailyStreak: computeDailyStreak(dailyHistory),
       };
-      writeProgress(next);
+      void writeStorageItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+      trackDailyCompleted(score);
       return next;
     });
   }, []);
