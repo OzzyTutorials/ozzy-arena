@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { labReturnPath, readDecimal } from "@/lib/classroom";
 import {
@@ -315,8 +315,7 @@ function generateFDRQuestions(seed: string): FDRQuestion[] {
   return [q1, q2, q3, q4, q5];
 }
 
-function FDRCorrectionArenaInner() {
-  const searchParams = useSearchParams();
+function FDRCorrectionArenaInner({ searchParams }: { searchParams: ParamsLike }) {
   const embed = searchParams.get("embed") === "1";
 
   const [seed, setSeed] = useState<string>(searchParams.get("seed") || "fdr1");
@@ -561,14 +560,10 @@ function FDRCorrectionArenaInner() {
 
 export default function FDRCorrectionArenaPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading FDR Correction Arena...
-        </div>
-      }
-    >
-      <FDRCorrectionArenaInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <FDRCorrectionArenaInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

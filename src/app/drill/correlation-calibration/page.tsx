@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
@@ -48,8 +48,7 @@ function generateCorrRounds(seed: string): CorrRound[] {
   });
 }
 
-function CorrelationCalibrationInner() {
-  const searchParams = useSearchParams();
+function CorrelationCalibrationInner({ searchParams }: { searchParams: ParamsLike }) {
   const [seed, setSeed] = useState(searchParams.get("seed") || "corr1");
   const [idx, setIdx] = useState(0);
   const [guess, setGuess] = useState(0);
@@ -98,7 +97,7 @@ function CorrelationCalibrationInner() {
   const rec = progress.drills["correlation-calibration"];
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div data-stage={stageMode} className="space-y-5 max-w-4xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-ozzy-green mb-1">
@@ -141,23 +140,23 @@ function CorrelationCalibrationInner() {
       </div>
 
       <div className="ozzy-panel rounded-2xl p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-        <div className="md:col-span-7 rounded-xl bg-black border border-ozzy-cyan/25 p-3">
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto">
-            <line x1={20} y1={H / 2} x2={W - 20} y2={H / 2} stroke="rgba(255,255,255,0.12)" />
-            <line x1={W / 2} y1={20} x2={W / 2} y2={H - 20} stroke="rgba(255,255,255,0.12)" />
+        <div className="md:col-span-7 frame p-3">
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Scatter plot for estimating Pearson correlation r">
+            <line x1={20} y1={H / 2} x2={W - 20} y2={H / 2} stroke="var(--axis)" strokeWidth={1.5} />
+            <line x1={W / 2} y1={20} x2={W / 2} y2={H - 20} stroke="var(--axis)" strokeWidth={1.5} />
             {submitted && (
               <line
                 x1={toSvg(-3, current.intercept + current.slope * -3).sx}
                 y1={toSvg(-3, current.intercept + current.slope * -3).sy}
                 x2={toSvg(3, current.intercept + current.slope * 3).sx}
                 y2={toSvg(3, current.intercept + current.slope * 3).sy}
-                stroke={OZZY_COLORS.green}
+                stroke="var(--lasso)"
                 strokeWidth={2.5}
               />
             )}
             {current.pts.map((p, i) => {
               const s = toSvg(p.x, p.y);
-              return <circle key={i} cx={s.sx} cy={s.sy} r={4} fill={OZZY_COLORS.cyan} fillOpacity={0.85} />;
+              return <circle key={i} cx={s.sx} cy={s.sy} r={4} fill="var(--ridge)" fillOpacity={0.9} />;
             })}
           </svg>
         </div>
@@ -173,6 +172,7 @@ function CorrelationCalibrationInner() {
             </div>
             <input
               type="range"
+              aria-label="Estimated correlation r"
               min={-1}
               max={1}
               step={0.02}
@@ -232,8 +232,10 @@ function CorrelationCalibrationInner() {
 
 export default function CorrelationCalibrationPage() {
   return (
-    <Suspense fallback={<div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">Loading Correlation Sprint...</div>}>
-      <CorrelationCalibrationInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <CorrelationCalibrationInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

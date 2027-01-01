@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { labReturnPath, readDecimal } from "@/lib/classroom";
 import {
@@ -304,8 +304,7 @@ function generateQuestions(seed: string): ConditioningQuestion[] {
   return [q1, q2, q3, q4, q5];
 }
 
-function OptimizationConditioningArenaInner() {
-  const searchParams = useSearchParams();
+function OptimizationConditioningArenaInner({ searchParams }: { searchParams: ParamsLike }) {
   const embed = searchParams.get("embed") === "1";
   const from = searchParams.get("from") ?? undefined;
   const [seed, setSeed] = useState<string>(() => searchParams.get("seed") || "gd1");
@@ -552,14 +551,10 @@ function OptimizationConditioningArenaInner() {
 
 export default function OptimizationConditioningArenaPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading Optimization &amp; Conditioning Arena...
-        </div>
-      }
-    >
-      <OptimizationConditioningArenaInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <OptimizationConditioningArenaInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

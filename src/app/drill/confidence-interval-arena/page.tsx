@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { labReturnPath, readDecimal } from "@/lib/classroom";
 import {
@@ -250,8 +250,7 @@ function generateCIQuestions(seed: string): CIQuestion[] {
   return [q1, q2, q3, q4, q5];
 }
 
-function ConfidenceIntervalArenaInner() {
-  const searchParams = useSearchParams();
+function ConfidenceIntervalArenaInner({ searchParams }: { searchParams: ParamsLike }) {
   const embed = searchParams.get("embed") === "1";
 
   const [seed, setSeed] = useState<string>(searchParams.get("seed") || "ci1");
@@ -470,14 +469,10 @@ function ConfidenceIntervalArenaInner() {
 
 export default function ConfidenceIntervalArenaPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading Confidence Intervals Arena...
-        </div>
-      }
-    >
-      <ConfidenceIntervalArenaInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <ConfidenceIntervalArenaInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

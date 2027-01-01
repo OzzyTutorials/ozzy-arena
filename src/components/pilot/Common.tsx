@@ -18,6 +18,27 @@ export function QueryStage({component:Stage}:{component:ComponentType<QueryProps
     <Stage key={raw} params={new URLSearchParams(raw)}/></>;
 }
 
+export type ParamsLike = { get(name: string): string | null; toString(): string };
+function LiveSearchParams({ render }: { render: (p: ParamsLike) => ReactNode }) {
+  const searchParams = useSearchParams();
+  return <>{render(searchParams)}</>;
+}
+export function SearchParamsStage({
+  className = "wave2 drill-arena",
+  render,
+}: {
+  className?: string;
+  render: (searchParams: ParamsLike) => ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <Suspense fallback={render(new URLSearchParams())}>
+        <LiveSearchParams render={render} />
+      </Suspense>
+    </div>
+  );
+}
+
 export function useBox<T extends SVGSVGElement|HTMLDivElement>(width=560,height=300){
   const ref=useRef<T>(null);
   const [box,set]=useState({width,height});

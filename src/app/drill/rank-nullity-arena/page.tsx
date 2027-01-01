@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
@@ -12,8 +12,7 @@ import { integerAnswer, labReturnPath, lessonLink, readDecimal } from "@/lib/cla
 
 import { generateRankQuestions } from "@/lib/introDrills";
 
-function RankNullityArenaInner() {
-  const searchParams = useSearchParams();
+function RankNullityArenaInner({ searchParams }: { searchParams: ParamsLike }) {
   const [seed, setSeed] = useState(searchParams.get("seed") || "week2");
   const [idx, setIdx] = useState(0);
   const [inputVal, setInputVal] = useState("");
@@ -221,14 +220,10 @@ function RankNullityArenaInner() {
 
 export default function RankNullityArenaPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading Rank &amp; Nullity Arena...
-        </div>
-      }
-    >
-      <RankNullityArenaInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <RankNullityArenaInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

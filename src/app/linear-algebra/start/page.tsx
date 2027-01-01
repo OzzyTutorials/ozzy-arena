@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 export default function StartPage() {
-  return <article className="mx-auto max-w-3xl space-y-7 pb-12">
+  return <article className="wave2 start-hub mx-auto max-w-3xl space-y-7 pb-12">
     <Link className="text-ozzy-cyan" href={library}>← All study guides</Link>
     <header className="space-y-3">
       <p className="text-sm font-mono text-ozzy-green">LINEAR ALGEBRA / FOUNDATIONS</p>

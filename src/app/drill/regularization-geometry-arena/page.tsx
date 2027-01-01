@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { labReturnPath, readDecimal } from "@/lib/classroom";
 import { canonical, exact } from "@/lib/linear";
@@ -274,8 +274,7 @@ function parseGuess(raw: string): number {
   }
 }
 
-function RegularizationGeometryArenaInner() {
-  const searchParams = useSearchParams();
+function RegularizationGeometryArenaInner({ searchParams }: { searchParams: ParamsLike }) {
   const [seed, setSeed] = useState(searchParams.get("seed") || "reg1");
   const [idx, setIdx] = useState(0);
   const [inputVal, setInputVal] = useState("");
@@ -549,14 +548,10 @@ function RegularizationGeometryArenaInner() {
 
 export default function RegularizationGeometryArenaPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading Regularization Geometry Arena...
-        </div>
-      }
-    >
-      <RegularizationGeometryArenaInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <RegularizationGeometryArenaInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

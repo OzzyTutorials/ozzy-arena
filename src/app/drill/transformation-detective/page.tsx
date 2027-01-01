@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
@@ -35,58 +35,61 @@ function MiniPlane({
   const ax = probe ? toSvg(m.a * probe.x + m.b * probe.y, m.c * probe.x + m.d * probe.y) : null;
 
   return (
-    <svg
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
-      className="w-full max-w-[260px] aspect-square mx-auto rounded-xl bg-black border border-ozzy-cyan/25"
-    >
-      {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((k) => {
-        const v1 = toSvg(k, -R);
-        const v2 = toSvg(k, R);
-        const h1 = toSvg(-R, k);
-        const h2 = toSvg(R, k);
-        return (
-          <g key={k}>
-            <line
-              x1={v1.sx}
-              y1={v1.sy}
-              x2={v2.sx}
-              y2={v2.sy}
-              stroke={k === 0 ? OZZY_COLORS.muted : "rgba(0,217,255,0.08)"}
-              strokeWidth={k === 0 ? 1.4 : 1}
-            />
-            <line
-              x1={h1.sx}
-              y1={h1.sy}
-              x2={h2.sx}
-              y2={h2.sy}
-              stroke={k === 0 ? OZZY_COLORS.muted : "rgba(0,217,255,0.08)"}
-              strokeWidth={k === 0 ? 1.4 : 1}
-            />
-          </g>
-        );
-      })}
-      <polygon
-        points={`${o.sx},${o.sy} ${iTip.sx},${iTip.sy} ${ijTip.sx},${ijTip.sy} ${jTip.sx},${jTip.sy}`}
-        fill={det <= 0 ? "rgba(255,92,138,0.22)" : "rgba(0,217,255,0.22)"}
-        stroke={det <= 0 ? OZZY_COLORS.coral : OZZY_COLORS.cyan}
-        strokeWidth={1.6}
-      />
-      <line x1={o.sx} y1={o.sy} x2={iTip.sx} y2={iTip.sy} stroke={OZZY_COLORS.cyan} strokeWidth={2.8} />
-      <circle cx={iTip.sx} cy={iTip.sy} r={4.5} fill={OZZY_COLORS.cyan} />
-      <line x1={o.sx} y1={o.sy} x2={jTip.sx} y2={jTip.sy} stroke={OZZY_COLORS.green} strokeWidth={2.8} />
-      <circle cx={jTip.sx} cy={jTip.sy} r={4.5} fill={OZZY_COLORS.green} />
-      {ax && (
-        <>
-          <line x1={o.sx} y1={o.sy} x2={ax.sx} y2={ax.sy} stroke={OZZY_COLORS.coral} strokeWidth={2.4} />
-          <circle cx={ax.sx} cy={ax.sy} r={4.5} fill={OZZY_COLORS.coral} />
-        </>
-      )}
-    </svg>
+    <div className="frame p-2 w-full max-w-[276px] mx-auto">
+      <svg
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        role="img"
+        aria-label={`Transformed unit square for columns (${m.a}, ${m.c}) and (${m.b}, ${m.d})`}
+        className="w-full aspect-square block"
+      >
+        {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((k) => {
+          const v1 = toSvg(k, -R);
+          const v2 = toSvg(k, R);
+          const h1 = toSvg(-R, k);
+          const h2 = toSvg(R, k);
+          return (
+            <g key={k}>
+              <line
+                x1={v1.sx}
+                y1={v1.sy}
+                x2={v2.sx}
+                y2={v2.sy}
+                stroke={k === 0 ? "var(--axis)" : "var(--grid)"}
+                strokeWidth={k === 0 ? 1.5 : 1}
+              />
+              <line
+                x1={h1.sx}
+                y1={h1.sy}
+                x2={h2.sx}
+                y2={h2.sy}
+                stroke={k === 0 ? "var(--axis)" : "var(--grid)"}
+                strokeWidth={k === 0 ? 1.5 : 1}
+              />
+            </g>
+          );
+        })}
+        <polygon
+          points={`${o.sx},${o.sy} ${iTip.sx},${iTip.sy} ${ijTip.sx},${ijTip.sy} ${jTip.sx},${jTip.sy}`}
+          fill={det <= 0 ? "rgba(255,100,142,0.22)" : "rgba(25,211,243,0.22)"}
+          stroke={det <= 0 ? "var(--ols)" : "var(--ridge)"}
+          strokeWidth={1.8}
+        />
+        <line x1={o.sx} y1={o.sy} x2={iTip.sx} y2={iTip.sy} stroke="var(--ridge)" strokeWidth={2.8} />
+        <circle cx={iTip.sx} cy={iTip.sy} r={4.5} fill="var(--ridge)" />
+        <line x1={o.sx} y1={o.sy} x2={jTip.sx} y2={jTip.sy} stroke="var(--lasso)" strokeWidth={2.8} />
+        <circle cx={jTip.sx} cy={jTip.sy} r={4.5} fill="var(--lasso)" />
+        {ax && (
+          <>
+            <line x1={o.sx} y1={o.sy} x2={ax.sx} y2={ax.sy} stroke="var(--ols)" strokeWidth={2.4} />
+            <circle cx={ax.sx} cy={ax.sy} r={4.5} fill="var(--ols)" />
+          </>
+        )}
+      </svg>
+    </div>
   );
 }
 
-function TransformationDetectiveInner() {
-  const searchParams = useSearchParams();
+function TransformationDetectiveInner({ searchParams }: { searchParams: ParamsLike }) {
   const initialSeed = searchParams.get("seed") || "week1";
   const [seed, setSeed] = useState(initialSeed);
   const [idx, setIdx] = useState(0);
@@ -281,14 +284,10 @@ function TransformationDetectiveInner() {
 
 export default function TransformationDetectivePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading Transformation Detective Drill...
-        </div>
-      }
-    >
-      <TransformationDetectiveInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <TransformationDetectiveInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

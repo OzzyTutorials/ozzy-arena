@@ -113,7 +113,20 @@ function contrast(){
     track:min(["track"],["page","surface"]),equations:min(katex,["page"])
   };
 }
-const routes=["/lab/ridge-lasso-geometry","/","/lab/bayes-base-rate","/lab/bias-variance-cv","/linear-algebra/learn/vectors","/linear-algebra/systems","/videos","/linear-algebra","/data-science","/daily"];
+const routes=[
+  "/lab/ridge-lasso-geometry","/","/lab/bayes-base-rate","/lab/bias-variance-cv",
+  "/linear-algebra/learn/vectors","/linear-algebra/systems","/videos",
+  "/linear-algebra","/data-science","/daily",
+  "/linear-algebra/start","/linear-algebra/challenges","/linear-algebra/python","/linear-algebra/applications",
+  "/drill/bayes-arena","/drill/correlation-calibration","/drill/transformation-detective","/drill/regularization-geometry-arena"
+];
+const allPilotHttpRoutes=[
+  ...routes,
+  "/drill/classification-metrics-arena","/drill/confidence-interval-arena","/drill/eda-detective",
+  "/drill/eigen-intuition","/drill/fdr-correction-arena","/drill/generalization-arena",
+  "/drill/hypothesis-decision-arena","/drill/least-squares-arena","/drill/optimization-conditioning-arena",
+  "/drill/pca-variance-arena","/drill/projection-challenge","/drill/rank-nullity-arena"
+];
 const screens=[[390,844],[320,480],[360,800],[1280,720],[1366,768],[1536,768],[1440,900]];
 async function audit(){
   const target=await command("Target.createTarget",{url:"about:blank"});
@@ -231,15 +244,17 @@ async function audit(){
   await open(href);
   assert.equal(await evaluate('document.querySelector("#penalty").value'),"1.01");
   await command("Emulation.setScriptExecutionDisabled",{value:true});
-  for(const [i,route] of routes.entries()){
+  for(const [i,route] of allPilotHttpRoutes.entries()){
     const html=await (await fetch(base+route)).text();
     const body=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,"");
-    assert.ok(body.includes("<h1"),route);
+    assert.ok(body.includes('class="pilot"'),route+" missing .pilot");
+    assert.ok(body.includes("<h1"),route+" missing h1");
+    assert.doesNotMatch(body,/Loading |katex-error/,route+" loading or katex-error");
     if(i<5||i===7)assert.ok(body.includes("<svg")&&/class="frame(\s|")/.test(body),route);
     if(i===5)assert.ok(body.includes("Augmented matrix"));
   }
   assert.deepEqual(errors,[]);
-  console.log("Passed 140 layout combinations, interaction checks and pre-rendered content.");
+  console.log("Passed 252 layout combinations, interaction checks and 30 pre-rendered pilot routes.");
 }
 
 try{

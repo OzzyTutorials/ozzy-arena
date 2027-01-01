@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
@@ -93,8 +93,7 @@ function generateHypQuestions(seed: string): HypQuestion[] {
   return out;
 }
 
-function HypothesisDecisionArenaInner() {
-  const searchParams = useSearchParams();
+function HypothesisDecisionArenaInner({ searchParams }: { searchParams: ParamsLike }) {
   const [seed, setSeed] = useState(searchParams.get("seed") || "ab1");
   const [idx, setIdx] = useState(0);
   const [inputVal, setInputVal] = useState("");
@@ -138,7 +137,7 @@ function HypothesisDecisionArenaInner() {
   const rec = progress.drills["hypothesis-decision-arena"];
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div data-stage={stageMode} className="space-y-5 max-w-4xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-ozzy-green mb-1">
@@ -268,8 +267,10 @@ function HypothesisDecisionArenaInner() {
 
 export default function HypothesisDecisionArenaPage() {
   return (
-    <Suspense fallback={<div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">Loading Hypothesis Arena...</div>}>
-      <HypothesisDecisionArenaInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <HypothesisDecisionArenaInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

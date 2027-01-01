@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
@@ -86,8 +86,7 @@ function generateEdaQuestions(seed: string): EdaQuestion[] {
   return out;
 }
 
-function EdaDetectiveInner() {
-  const searchParams = useSearchParams();
+function EdaDetectiveInner({ searchParams }: { searchParams: ParamsLike }) {
   const [seed, setSeed] = useState(searchParams.get("seed") || "eda1");
   const [idx, setIdx] = useState(0);
   const [inputVal, setInputVal] = useState("");
@@ -131,7 +130,7 @@ function EdaDetectiveInner() {
   const rec = progress.drills["eda-detective"];
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div data-stage={stageMode} className="space-y-5 max-w-4xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-ozzy-green mb-1">
@@ -273,14 +272,10 @@ function EdaDetectiveInner() {
 
 export default function EdaDetectivePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading EDA Detective Drill...
-        </div>
-      }
-    >
-      <EdaDetectiveInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <EdaDetectiveInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }

@@ -9,7 +9,7 @@ export const metadata={
 };
 
 export default function ApplicationsPage(){
-  return <article className="mx-auto max-w-6xl space-y-5 pb-12">
+  return <article className="wave2 apps-hub mx-auto max-w-6xl space-y-5 pb-12">
     <header className="space-y-3">
       <Link href="/linear-algebra/learn" className="text-ozzy-cyan text-sm">← Linear algebra study guides</Link>
       <h1 className="font-display text-3xl sm:text-4xl font-bold">Linear algebra in eight applications</h1>

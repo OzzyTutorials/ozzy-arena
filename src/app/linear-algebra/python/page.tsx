@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import {Suspense,useState} from "react";
-import {useSearchParams} from "next/navigation";
+import {useState} from "react";
 import {Download} from "lucide-react";
+import {SearchParamsStage,type ParamsLike} from "@/components/pilot/Common";
 import {classroomPath} from "@/lib/classroom";
 import {ShareEmbedBar} from "@/components/shell/ShareEmbedBar";
 
@@ -43,8 +43,7 @@ const labs=[
   }
 ];
 const dir="/linear-algebra/notebooks/";
-function PythonLab(){
-  const params=useSearchParams();
+function PythonLab({params}:{params:ParamsLike}){
   const [stage,setStage]=useState(params.get("stage")==="1");
   const [lab,select]=useState(()=>labs.find(l=>l.id===params.get("lab"))??labs[0]);
   const [choice,answer]=useState(-1);
@@ -124,5 +123,5 @@ function PythonLab(){
 }
 
 export default function PythonPage(){
-  return <Suspense fallback={<p>Loading experiments…</p>}><PythonLab/></Suspense>;
+  return <SearchParamsStage className="wave2 python-hub" render={(params)=><PythonLab key={params.toString()} params={params}/>}/>;
 }

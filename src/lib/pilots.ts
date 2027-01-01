@@ -11,11 +11,16 @@ export const pilotRoutes = [
   "/lab/bayes-base-rate",
   "/linear-algebra/learn/vectors",
   "/linear-algebra/systems",
+  "/linear-algebra/start",
+  "/linear-algebra/challenges",
+  "/linear-algebra/python",
+  "/linear-algebra/applications",
 ];
 export function isPilotRoute(pathname: string): boolean {
   return (
     pilotRoutes.includes(pathname) ||
     pathname === "/linear-algebra/learn" ||
-    pathname.startsWith("/linear-algebra/learn/")
+    pathname.startsWith("/linear-algebra/learn/") ||
+    pathname.startsWith("/drill/")
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import {Suspense,useState} from "react";
+import {useState} from "react";
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
 import {Check,ArrowRight,Lightbulb} from "lucide-react";
+import {SearchParamsStage,type ParamsLike} from "@/components/pilot/Common";
 import {ShareEmbedBar} from "@/components/shell/ShareEmbedBar";
 import {classroomPath} from "@/lib/classroom";
 import {grid} from "@/lib/matrices";
@@ -28,11 +28,11 @@ function completed(d:Draft){
   return d.choices.every(i=>i>=0) && (d.matrices.length===0 || d.result.ok);
 }
 
-function Arena(){
-  const params=useSearchParams();
+function Arena({params}:{params:ParamsLike}){
+  const query=new URLSearchParams(params.toString());
   const [stage,setStage]=useState(params.get("stage")==="1");
-  const [selected,setSelected]=useState<Selection>(()=>readChallenge(params)??{id:"span",variant:0});
-  const [warning,setWarning]=useState(!readChallenge(params));
+  const [selected,setSelected]=useState<Selection>(()=>readChallenge(query)??{id:"span",variant:0});
+  const [warning,setWarning]=useState(!readChallenge(query));
   const [drafts,setDrafts]=useState<Record<string,Draft>>({});
   const {id,variant}=selected;
   const item=collection.find(c=>c.id===id)!;
@@ -180,5 +180,5 @@ function Arena(){
 }
 
 export default function ReasoningPage(){
-  return <Suspense fallback={<p>Loading challenges…</p>}><Arena/></Suspense>;
+  return <SearchParamsStage className="wave2 challenges-hub" render={(params)=><Arena key={params.toString()} params={params}/>}/>;
 }

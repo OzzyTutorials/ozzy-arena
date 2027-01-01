@@ -135,3 +135,26 @@ test("Wave 1 hubs and daily challenge: all 5 top-nav routes use .pilot, pre-rend
  assert.ok(dailyHtml.includes("<math"),"/daily missing Round 1 KaTeX math");
  assert.ok(dailyHtml.includes('aria-label="Exact round one answer"'),"/daily missing Round 1 input");
 });
+
+test("Wave 2 drills and LA hubs: all 20 routes use .pilot, pre-render full static HTML without Loading skeletons, and link back to labs",()=>{
+ const {isPilotRoute}=load("@/lib/pilots");
+ const {ARENA_MODULES}=load("@/lib/catalog");
+ setParams(new URLSearchParams());
+
+ for(const hub of ["start","challenges","python","applications"]){
+  const path="/linear-algebra/"+hub;
+  assert.equal(isPilotRoute(path),true,path+" should use .pilot shell");
+  const html=renderToStaticMarkup(createElement(load("@/app"+path+"/page").default));
+  assert.ok(html.includes("<h1"),path+" missing <h1>");
+  assert.doesNotMatch(html,/Loading |katex-error|NaN|Infinity/,path+" bad SSR output");
+ }
+
+ assert.equal(ARENA_MODULES.length,16);
+ for(const mod of ARENA_MODULES){
+  assert.equal(isPilotRoute(mod.drillPath),true,mod.drillPath+" should use .pilot shell");
+  const html=renderToStaticMarkup(createElement(load("@/app"+mod.drillPath+"/page").default));
+  assert.ok(html.includes("<h1"),mod.drillPath+" missing <h1>");
+  assert.ok(html.includes('href="'+mod.labPath),mod.drillPath+" missing back link to "+mod.labPath);
+  assert.doesNotMatch(html,/Loading |katex-error|NaN|Infinity/,mod.drillPath+" bad SSR output");
+ }
+});

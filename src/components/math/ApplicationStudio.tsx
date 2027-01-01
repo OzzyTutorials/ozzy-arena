@@ -10,26 +10,26 @@ function Diagram({slug,k}:{slug:string;k:number}){
   const {values,labels}=trial(slug,k);
   if(slug==="graphics"){
     const top=135-34*k;
-    return <svg viewBox="0 0 280 268" className="w-full max-w-xs mx-auto" role="img"
+    return <div className="frame p-3"><svg viewBox="0 0 280 268" className="w-full max-w-xs mx-auto" role="img"
       aria-label={"Original triangle at (0,0), (2,0), (0,1). Mapped third vertex (1,"+k+")."}>
-      <path d="M18 135H250 M75 8V260" stroke="#92a6bb"/>
-      <path d="M75 135H143L75 101Z" stroke="#d4aaff" fill="#d4aaff22" strokeDasharray="4 3" strokeWidth="2"/>
-      <path d={"M75 135H143L109 "+top+"Z"} stroke="#4de5ff" fill="#4de5ff33" strokeWidth="2"/>
-      <circle cx="109" cy={top} r="4" fill="#4de5ff"/>
-      <g fill="white" fontSize="12"><text x="34" y="152">(0, 0)</text><text x="152" y="141">(2, 0)</text>
-        <text x="119" y={top+(k===0?-14:4)} fill="#4de5ff">(1, {k})</text><text x="32" y="99" fill="#d4aaff">(0, 1)</text></g>
-    </svg>;
+      <path d="M18 135H250 M75 8V260" stroke="var(--axis)" strokeWidth="1.5"/>
+      <path d="M75 135H143L75 101Z" stroke="var(--reference)" fill="#E8E3D918" strokeDasharray="4 3" strokeWidth="2"/>
+      <path d={"M75 135H143L109 "+top+"Z"} stroke="var(--ridge)" fill="#19D3F328" strokeWidth="2.25"/>
+      <circle cx="109" cy={top} r="4.5" fill="var(--ridge)"/>
+      <g fill="var(--math)" fontSize="14"><text x="26" y="154">(0, 0)</text><text x="150" y="141">(2, 0)</text>
+        <text x="119" y={top+(k===0?-14:5)} fill="var(--ridge)">(1, {k})</text><text x="24" y="99" fill="var(--reference)">(0, 1)</text></g>
+    </svg></div>;
   }
   if(!values.length)return null;
   const max:Record<string,number>={compression:7,flow:7,sensors:11,recommendations:10,redundancy:14,ranking:1,sensitivity:2};
   const signed=slug==="compression"||slug==="flow";
-  return <div className="space-y-3">{values.map((value,i)=>
+  return <div className="frame p-4 space-y-3">{values.map((value,i)=>
     <div key={i}>
       <p className="flex justify-between text-sm"><span>{labels[i]}</span>
         <span className="font-mono">{slug==="ranking"?(100*value).toFixed(2)+"%":Number(value.toFixed(4))}</span></p>
-      <div className="h-3 mt-1 relative bg-white/10 rounded-sm" aria-hidden="true">
-        {signed&&<span className="absolute left-1/2 h-full border-l border-white"/>}
-        <span className={"absolute h-full rounded-sm "+(value<0?"bg-[#ffb969]":i===0?"bg-ozzy-cyan":"bg-[#c5a6ff]")}
+      <div className="h-3 mt-1 relative bg-[#1C2635] rounded-sm" aria-hidden="true">
+        {signed&&<span className="absolute left-1/2 h-full border-l border-[#E8E3D9]"/>}
+        <span className={"absolute h-full rounded-sm "+(value<0?"bg-[#FF648E]":i===0?"bg-[#19D3F3]":"bg-[#2EE59D]")}
           style={{width:Math.abs(value)/max[slug]*(signed?50:100)+"%",[value<0?"right":"left"]:signed?"50%":"0%"}}/>
       </div>
     </div>)}</div>;

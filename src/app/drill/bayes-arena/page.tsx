@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import { MathTex } from "@/components/math/MathTex";
+import { SearchParamsStage, type ParamsLike } from "@/components/pilot/Common";
 import { ShareEmbedBar } from "@/components/shell/ShareEmbedBar";
 import { createRng, randomSeedTag } from "@/lib/prng";
 import { useArenaProgress } from "@/lib/progressStore";
@@ -122,26 +122,27 @@ function MiniDotReveal({ p, sens, fpr }: { p: number; sens: number; fpr: number 
   while (dots.length < 200) dots.push("other");
 
   return (
-    <svg viewBox="0 0 320 160" className="w-full max-w-[320px] rounded-xl bg-black border border-white/10 p-2">
-      {dots.slice(0, 200).map((d, i) => {
-        const col = i % 20;
-        const row = Math.floor(i / 20);
-        return (
-          <circle
-            key={i}
-            cx={12 + col * 15.5}
-            cy={12 + row * 14.8}
-            r={d === "other" ? 2.6 : 4.2}
-            fill={d === "tp" ? "#00FF88" : d === "fp" ? "#FF5C8A" : "#1E293B"}
-          />
-        );
-      })}
-    </svg>
+    <div className="frame p-2 max-w-[340px] w-full">
+      <svg viewBox="0 0 320 160" className="w-full" role="img" aria-label="Expected outcomes out of 200. Green true positives, coral false positives.">
+        {dots.slice(0, 200).map((d, i) => {
+          const col = i % 20;
+          const row = Math.floor(i / 20);
+          return (
+            <circle
+              key={i}
+              cx={12 + col * 15.5}
+              cy={12 + row * 14.8}
+              r={d === "other" ? 2.6 : 4.2}
+              fill={d === "tp" ? "var(--lasso)" : d === "fp" ? "var(--ols)" : "#293243"}
+            />
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
-function BayesArenaInner() {
-  const searchParams = useSearchParams();
+function BayesArenaInner({ searchParams }: { searchParams: ParamsLike }) {
   const [seed, setSeed] = useState(searchParams.get("seed") || "bayes1");
   const [idx, setIdx] = useState(0);
   const [inputPct, setInputPct] = useState("");
@@ -185,7 +186,7 @@ function BayesArenaInner() {
   const rec = progress.drills["bayes-arena"];
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div data-stage={stageMode} className="space-y-5 max-w-4xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-ozzy-green mb-1">
@@ -312,14 +313,10 @@ function BayesArenaInner() {
 
 export default function BayesArenaPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="ozzy-panel rounded-2xl p-8 text-center text-ozzy-dim text-sm">
-          Loading Bayes Interview Arena...
-        </div>
-      }
-    >
-      <BayesArenaInner />
-    </Suspense>
+    <SearchParamsStage
+      render={(searchParams) => (
+        <BayesArenaInner key={searchParams.toString()} searchParams={searchParams} />
+      )}
+    />
   );
 }
