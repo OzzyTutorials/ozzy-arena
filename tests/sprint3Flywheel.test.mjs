@@ -64,13 +64,15 @@ test("Distribution Traps lab displays verified Levels of Measurement video link"
   assert.ok(html.includes("https://www.youtube.com/watch?v=76TYaBFozDc"), "Missing Levels of Measurement link");
 });
 
-test("Sitemap includes /videos with 58 unique URLs and navigation points to /videos", () => {
+test("Sitemap includes /videos with dynamic ARENA_MODULES parity and navigation points to /videos", () => {
   const { SITE_URL } = load("@/lib/site");
+  const { ARENA_MODULES } = load("@/lib/catalog");
   const entries = load("@/app/sitemap").default();
   const urls = entries.map((e) => e.url);
+  const expectedCount = 38 + ARENA_MODULES.length * 2;
   assert.ok(urls.includes(`${SITE_URL}/videos`), "Sitemap missing /videos");
   assert.equal(new Set(urls).size, urls.length, "Sitemap contains duplicate URLs");
-  assert.equal(urls.length, 58, `Expected 58 sitemap URLs, got ${urls.length}`);
+  assert.equal(urls.length, expectedCount, `Expected ${expectedCount} sitemap URLs, got ${urls.length}`);
 
   for (const file of [
     "components/shell/AppShell.tsx",

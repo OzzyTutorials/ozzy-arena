@@ -150,11 +150,12 @@ export default function DataScienceHubPage() {
       <section className="space-y-4">
         <div className="space-y-1">
           <h2 className="font-display text-xl sm:text-2xl font-semibold text-white">
-            Core Data Science Labs &amp; Seeded Drills (4)
+            Core Data Science Labs &amp; Seeded Drills ({dsModules.length})
           </h2>
           <p className="text-sm text-ozzy-dim/85">
-            Four paired interactive sandboxes and 5-question parameterized drills covering EDA,
-            Bayesian reasoning, correlation vs. leverage, and A/B testing decisions.
+            Paired interactive sandboxes and 5-question parameterized drills covering EDA,
+            Bayesian reasoning, correlation vs. leverage, A/B testing decisions, confidence
+            intervals, and ROC vs. Precision–Recall curves.
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -167,7 +168,7 @@ export default function DataScienceHubPage() {
       <section className="space-y-4">
         <div className="space-y-1">
           <h2 className="font-display text-xl sm:text-2xl font-semibold text-white">
-            Linear Algebra ↔ Data Science Bridge (2)
+            Linear Algebra ↔ Data Science Bridge ({bridgeModules.length})
           </h2>
           <p className="text-sm text-ozzy-dim/85">
             See directly how scatter residuals become orthogonal projections and how maximum

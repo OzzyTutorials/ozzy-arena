@@ -148,6 +148,36 @@ export const ARENA_MODULES: ArenaModule[] = [
     skills: ["Statistical Power", "Type I / II Errors", "Sample Size", "A/B Peeking Trap"],
     youtubeUrl: YOUTUBE_CHANNEL_URL,
   },
+  {
+    id: "DS-5",
+    track: "data-science",
+    trackLabel: "Data Science",
+    title: "Confidence Intervals, Coverage & Frequentist vs. Bayesian Traps",
+    subtitle:
+      "Simulate 100 repeated 95% intervals to watch ~5 miss the true parameter, expose Wald zero-count collapse vs. Wilson scores, and compare conjugate Bayesian shrinkage.",
+    status: "live",
+    phaseLabel: "Live · Interactive",
+    labPath: "/lab/confidence-intervals",
+    drillPath: "/drill/confidence-interval-arena",
+    drillSlug: "confidence-interval-arena",
+    skills: ["95% Coverage Meaning", "Margin of Error 1/√n", "Wilson vs Wald CI", "Bayesian Credible Intervals"],
+    youtubeUrl: YOUTUBE_CHANNEL_URL,
+  },
+  {
+    id: "DS-6",
+    track: "data-science",
+    trackLabel: "Data Science",
+    title: "Logistic Regression, Decision Thresholds & ROC vs. PR Curves",
+    subtitle:
+      "Slide a classification threshold across log-odds distributions and watch ROC stay invariant while Precision collapses under 1% rare-class imbalance.",
+    status: "live",
+    phaseLabel: "Live · Interactive",
+    labPath: "/lab/logistic-roc-pr",
+    drillPath: "/drill/classification-metrics-arena",
+    drillSlug: "classification-metrics-arena",
+    skills: ["Sigmoid & Log-Odds", "ROC-AUC Invariance", "Precision-Recall Imbalance Trap", "Cost-Optimal Thresholds"],
+    youtubeUrl: YOUTUBE_CHANNEL_URL,
+  },
 
   // Track C: LA <-> DS Bridge
   {
@@ -178,6 +208,36 @@ export const ARENA_MODULES: ArenaModule[] = [
     drillPath: "/drill/pca-variance-arena",
     drillSlug: "pca-variance-arena",
     skills: ["Population and Empirical Variance", "Principal Components", "Explained Variance", "Trace(Σ)"],
+    youtubeUrl: YOUTUBE_CHANNEL_URL,
+  },
+  {
+    id: "BR-3",
+    track: "bridge",
+    trackLabel: "LA ↔ DS Bridge",
+    title: "Gradient Descent, Hessian Conditioning & Momentum Landscapes",
+    subtitle:
+      "Drag a starting weight on a 2D quadratic loss bowl, push learning rate past the 2/λ_max stability cliff, and watch momentum tame narrow-canyon zig-zagging.",
+    status: "live",
+    phaseLabel: "Live · Bridge",
+    labPath: "/lab/gradient-descent-conditioning",
+    drillPath: "/drill/optimization-conditioning-arena",
+    drillSlug: "optimization-conditioning-arena",
+    skills: ["Condition Number κ = λ₁/λ₂", "Stability Limit 2/λ_max", "Optimal Step Size", "Momentum Dampening"],
+    youtubeUrl: YOUTUBE_CHANNEL_URL,
+  },
+  {
+    id: "BR-4",
+    track: "bridge",
+    trackLabel: "LA ↔ DS Bridge",
+    title: "Ridge (L₂) vs. Lasso (L₁) Regularization & Sparsity Geometry",
+    subtitle:
+      "Drag the OLS optimum against the smooth L₂ disk and sharp L₁ diamond corners to see directly why Lasso snaps weights to exact zero.",
+    status: "live",
+    phaseLabel: "Live · Bridge",
+    labPath: "/lab/ridge-lasso-geometry",
+    drillPath: "/drill/regularization-geometry-arena",
+    drillSlug: "regularization-geometry-arena",
+    skills: ["L₁ Diamond Sparsity", "L₂ Ridge Shrinkage", "Soft-Thresholding", "Collinear Feature Splitting"],
     youtubeUrl: YOUTUBE_CHANNEL_URL,
   },
 ];

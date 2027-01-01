@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { ARENA_MODULES } from "@/lib/catalog";
 
 export const dynamic = "force-static";
 export const size = { width: 1200, height: 630 };
@@ -51,7 +52,7 @@ export default function OpenGraphImage() {
               color: "#00D9FF",
             }}
           >
-            19 Topics &amp; 10 Visual Labs
+            {`19 Topics & ${ARENA_MODULES.length} Visual Labs`}
           </div>
           <div
             style={{
@@ -62,7 +63,7 @@ export default function OpenGraphImage() {
               color: "#00FF88",
             }}
           >
-            10 Seeded Drills &amp; 13 Notebooks
+            {`${ARENA_MODULES.length} Seeded Drills & 13 Notebooks`}
           </div>
           <div
             style={{

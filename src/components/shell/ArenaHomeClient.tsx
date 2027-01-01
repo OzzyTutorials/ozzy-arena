@@ -78,11 +78,15 @@ export function ArenaHomeClient() {
       ? ARENA_MODULES
       : ARENA_MODULES.filter((m) => m.track === filter);
 
+  const laCount = ARENA_MODULES.filter((m) => m.track === "linear-algebra").length;
+  const dsCount = ARENA_MODULES.filter((m) => m.track === "data-science").length;
+  const bridgeCount = ARENA_MODULES.filter((m) => m.track === "bridge").length;
+
   const tabs: { id: FilterTab; label: string }[] = [
-    { id: "all", label: "All Modules (10)" },
-    { id: "linear-algebra", label: "Linear Algebra (4)" },
-    { id: "data-science", label: "Data Science (4)" },
-    { id: "bridge", label: "LA ↔ DS Bridge (2)" },
+    { id: "all", label: `All Modules (${ARENA_MODULES.length})` },
+    { id: "linear-algebra", label: `Linear Algebra (${laCount})` },
+    { id: "data-science", label: `Data Science (${dsCount})` },
+    { id: "bridge", label: `LA ↔ DS Bridge (${bridgeCount})` },
   ];
 
   return (
@@ -101,7 +105,7 @@ export function ArenaHomeClient() {
         <div className="relative z-10 max-w-3xl space-y-4">
           <div className="inline-flex flex-wrap items-center gap-2 text-xs font-mono">
             <span className="rounded-full border border-ozzy-green/40 bg-ozzy-green/10 px-2.5 py-0.5 text-ozzy-green">
-              19-topic curriculum · 10 interactive labs · 13 notebooks
+              19-topic curriculum · {ARENA_MODULES.length} interactive labs · 13 notebooks
             </span>
             <span className="rounded-full border border-ozzy-cyan/30 bg-ozzy-cyan/10 px-2.5 py-0.5 text-ozzy-cyan">
               No login required

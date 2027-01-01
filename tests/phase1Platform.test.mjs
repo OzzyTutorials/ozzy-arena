@@ -16,13 +16,15 @@ function walkSrcFiles(dir) {
   return out;
 }
 
-test("All 58 sitemap routes have route-specific JSON-LD including VideoObject items on /videos", () => {
+test("All sitemap routes have route-specific JSON-LD including VideoObject items on /videos", () => {
   const { SITE_URL } = load("@/lib/site");
+  const { ARENA_MODULES } = load("@/lib/catalog");
   const { VERIFIED_VIDEOS } = load("@/lib/videos");
   const { getRouteStructuredData } = load("@/lib/structuredData");
   const entries = load("@/app/sitemap").default();
+  const expectedCount = 38 + ARENA_MODULES.length * 2;
 
-  assert.equal(entries.length, 58, `Expected 58 sitemap URLs, got ${entries.length}`);
+  assert.equal(entries.length, expectedCount, `Expected ${expectedCount} sitemap URLs, got ${entries.length}`);
 
   const dedicatedPaths = new Set(["/", "/linear-algebra/learn"]);
   for (const entry of entries) {
