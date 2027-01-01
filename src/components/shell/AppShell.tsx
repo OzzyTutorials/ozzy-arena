@@ -33,39 +33,41 @@ function EyebrowMasthead({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function AppShellInner({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const isEmbed = searchParams.get("embed") === "1";
-  const route = pathname + "?" + searchParams.toString();
-  const [activePath, setActivePath] = useState("");
-  const outsideCourse = (pathname.startsWith("/lab/") || pathname.startsWith("/drill/") || pathname === "/daily") &&
-    !["/lab/matrix-transformations", "/lab/rank-and-systems", "/drill/transformation-detective", "/drill/rank-nullity-arena"].includes(pathname);
-  const notice = outsideCourse && (
-    <aside className="mb-4 rounded-lg border border-white/20 p-3 text-sm">
-      Optional practice under review.{" "}
-      <Link className="text-ozzy-cyan underline" href={isEmbed ? "/linear-algebra?embed=1" : "/linear-algebra"}>Explore Linear Algebra</Link>
-    </aside>
-  );
+interface ShellChromeProps {
+  pathname: string;
+  isEmbed: boolean;
+  routeKey: string;
+  activePath: string;
+  setActivePath: (path: string) => void;
+  fullUrlWithoutEmbed: string;
+  children: React.ReactNode;
+}
 
-  const fullUrlWithoutEmbed = (() => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete("embed");
-    const qs = params.toString();
-    return qs ? `${pathname}?${qs}` : pathname;
-  })();
-
+function ShellChrome({
+  pathname,
+  isEmbed,
+  routeKey,
+  activePath,
+  setActivePath,
+  fullUrlWithoutEmbed,
+  children,
+}: ShellChromeProps) {
   if (isEmbed) {
     return (
       <div className="min-h-screen ozzy-grid-bg flex flex-col">
-        <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-6xl mx-auto px-3 py-3 sm:px-4 sm:py-4">
-          {notice}
-            <EmbedPath.Provider value={setActivePath} key={route}>{children}</EmbedPath.Provider>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 w-full max-w-6xl mx-auto px-3 py-3 sm:px-4 sm:py-4"
+        >
+          <EmbedPath.Provider value={setActivePath} key={routeKey}>
+            {children}
+          </EmbedPath.Provider>
         </main>
         <footer className="border-t border-ozzy-cyan/15 bg-black/90 px-4 py-2 flex items-center justify-between text-xs text-ozzy-dim/80">
           <span className="font-display tracking-wider">@OzzyTutorials · Interactive Lab</span>
           <a
-              href={activePath || fullUrlWithoutEmbed}
+            href={activePath || fullUrlWithoutEmbed}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-ozzy-cyan hover:underline"
@@ -78,10 +80,25 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   }
 
   const navItems = [
-    { href: "/", label: "Arena Home", icon: Home },
-    { href: "/daily", label: "Daily Challenge", icon: Flame },
-    { href: "/linear-algebra", label: "Linear Algebra", icon: Sparkles },
-    { href: "/lab/bayes-base-rate", label: "Data Science", icon: Sparkles },
+    { href: "/", label: "Arena Home", icon: Home, active: pathname === "/" },
+    {
+      href: "/linear-algebra",
+      label: "Linear Algebra",
+      icon: Sparkles,
+      active: pathname.startsWith("/linear-algebra"),
+    },
+    {
+      href: "/data-science",
+      label: "Data Science",
+      icon: Sparkles,
+      active: pathname.startsWith("/data-science"),
+    },
+    {
+      href: "/daily",
+      label: "Daily Challenge",
+      icon: Flame,
+      active: pathname === "/daily",
+    },
   ];
 
   return (
@@ -109,20 +126,13 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
             <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
               {navItems.map((item) => {
-                const active =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(item.href.split("/").slice(0, 2).join("/")) &&
-                      (item.href === "/daily"
-                        ? pathname === "/daily"
-                        : item.href === pathname);
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
-                      active
+                      item.active
                         ? "bg-ozzy-cyan/15 text-ozzy-cyan border border-ozzy-cyan/40"
                         : "text-ozzy-dim/85 hover:text-white hover:bg-white/5 border border-transparent"
                     }`}
@@ -145,9 +155,12 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {notice}
-          <Fragment key={route}>{children}</Fragment>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8"
+      >
+        <Fragment key={routeKey}>{children}</Fragment>
       </main>
 
       <footer className="border-t border-ozzy-cyan/15 bg-black/90 py-6 mt-8">
@@ -174,22 +187,67 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   );
 }
 
+function AppShellSearchParams({
+  pathname,
+  children,
+}: {
+  pathname: string;
+  children: React.ReactNode;
+}) {
+  const searchParams = useSearchParams();
+  const isEmbed = searchParams.get("embed") === "1";
+  const routeKey = `${pathname}?${searchParams.toString()}`;
+  const [activePath, setActivePath] = useState("");
+
+  const fullUrlWithoutEmbed = (() => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("embed");
+    const qs = params.toString();
+    return qs ? `${pathname}?${qs}` : pathname;
+  })();
+
+  return (
+    <ShellChrome
+      pathname={pathname}
+      isEmbed={isEmbed}
+      routeKey={routeKey}
+      activePath={activePath}
+      setActivePath={setActivePath}
+      fullUrlWithoutEmbed={fullUrlWithoutEmbed}
+    >
+      {children}
+    </ShellChrome>
+  );
+}
+
+const noop = () => {};
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
-  const isGuide = ["start","determinants","factorization","markov-chains","vector-spaces","bases","fundamental-subspaces","applications","inner-products","orthogonality","qr-factorization","least-squares","eigenvalues","spectral-theorem","svd","pca"].some(slug=>path==="/linear-algebra/"+slug) ||
-    path.startsWith("/linear-algebra/learn");
+  const pathname = usePathname() || "/";
   return (
     <>
-    <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-black focus:p-3">Skip to content</a>
-    <Suspense
-      fallback={isGuide ? <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl p-5">{children}</main> :
-        <div className="min-h-screen ozzy-grid-bg text-white flex items-center justify-center font-display text-sm text-ozzy-dim">
-          Loading Ozzy Tutorials Arena...
-        </div>
-      }
-    >
-      <AppShellInner>{children}</AppShellInner>
-    </Suspense>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-black focus:p-3"
+      >
+        Skip to content
+      </a>
+      <Suspense
+        fallback={
+          <ShellChrome
+            pathname={pathname}
+            isEmbed={false}
+            routeKey={pathname}
+            activePath=""
+            setActivePath={noop}
+            fullUrlWithoutEmbed={pathname}
+          >
+            {children}
+          </ShellChrome>
+        }
+      >
+        <AppShellSearchParams pathname={pathname}>{children}</AppShellSearchParams>
+      </Suspense>
     </>
   );
 }

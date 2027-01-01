@@ -7,3 +7,4 @@ tools/phase3_tasks.json
 resources/register.json
 resources/applications.json
 resources/phase3.json
+.agents/
