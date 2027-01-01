@@ -1,0 +1,13 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "ozzy-arena",
+  "displayName": "Ozzy Arena Toolkit",
+  "version": "1.1.0",
+  "author": "Ozzy Tutorials",
+  "description": "Engineering rules, PreToolUse safety hooks, module & YouTube Short preset scaffolding, release QA, and private teaching export workflows for Ozzy Tutorials Arena.",
+  "suggestedPrompts": [
+    "Run a full pre-release verification and privacy audit on Ozzy Arena",
+    "Scaffold a new interactive workshop or lab + seeded drill module",
+    "Regenerate and verify the local-only learner and instructor export packages"
+  ]
+}

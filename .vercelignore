@@ -8,3 +8,4 @@ resources/register.json
 resources/applications.json
 resources/phase3.json
 .agents/
+.github/

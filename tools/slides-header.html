@@ -1,0 +1,83 @@
+<style>
+  .reveal {font: 34px/1.32 system-ui, sans-serif; color: #142740}
+  .reveal h1, .reveal h2 {color: #005e60; font: 700 1.45em/1.15 system-ui, sans-serif}
+  .reveal h1 {font-size: 1.9em}
+  .reveal strong {color: #005e60}
+  .reveal .slides section {text-align: left}
+  .reveal .slides section p {margin: .55em 0}
+  .reveal .controls button:focus-visible {outline: 3px solid #a04300}
+
+  /* Override Reveal's inline canvas scale only in the live compact layout.
+     Keep the same active section, hash and controls when the viewport changes. */
+  @media screen and (orientation: portrait), screen and (max-width: 900px), screen and (max-height: 480px) {
+    /* Offscreen neighbours must not let button focus scroll the entire deck. */
+    .reveal:not(.overview) {touch-action: pan-y pinch-zoom; overflow: clip}
+    .reveal:not(.overview) > .slides {
+      inset: 0 0 64px !important;
+      width: min(100%, 44rem) !important;
+      height: calc(100% - 64px) !important;
+      transform: none !important;
+      overflow: clip;
+      font-size: clamp(18px, 3.5vmin, 26px);
+    }
+    .reveal:not(.overview) > .slides > section.present {
+      box-sizing: border-box;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      max-height: 100%;
+      padding: 1em clamp(16px, 5vw, 36px);
+      overflow-y: auto;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+    .reveal .slides section p {line-height: inherit}
+    .reveal .slides section li + li {margin-top: .45em}
+    .reveal .slides section h1 {font-size: 1.7em}
+    .reveal .slides section h2 {font-size: 1.3em}
+    .reveal .controls[data-controls-layout="edges"] {
+      inset: auto 0 6px;
+      height: 52px;
+      color: #005e60;
+    }
+    .reveal .controls[data-controls-layout="edges"] button:is(.navigate-left, .navigate-right) {
+      top: 0;
+      bottom: auto;
+      margin: 0;
+      padding: 8px;
+    }
+    .reveal .controls[data-controls-layout="edges"] button.navigate-left {left: 12px; right: auto}
+    .reveal .controls[data-controls-layout="edges"] button.navigate-right {right: 12px}
+    .reveal .slide-number {
+      inset: auto 50% 20px auto;
+      transform: translateX(50%);
+      font: 600 16px/1.25 system-ui, sans-serif;
+      white-space: nowrap;
+    }
+  }
+</style>
+<script>
+  // Allow browser zoom even with Quarto's default viewport tag.
+  document.querySelector('meta[name="viewport"]').content = "width=device-width, initial-scale=1";
+  document.addEventListener("DOMContentLoaded", () => {
+    const slides = document.querySelector(".reveal > .slides");
+    // Reveal normally consumes touch moves. Allow native scrolling on tall slides.
+    function allowScroll(event) {
+      const page = event.target.closest("section.present");
+      if (page) page.toggleAttribute("data-prevent-swipe", page.scrollHeight > page.clientHeight);
+    }
+    for (const type of ["pointerdown", "touchstart"]) {
+      slides.addEventListener(type, allowScroll, {capture: true, passive: true});
+    }
+    // On short screens reserve vertical arrows for reading, left/right for slides.
+    document.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+      const page = slides.querySelector(":scope > section.present");
+      if (!page || page.scrollHeight <= page.clientHeight ||
+          getComputedStyle(page).overflowY !== "auto") return;
+      event.preventDefault();
+      event.stopPropagation();
+      page.scrollBy(0, event.key === "ArrowDown" ? 80 : -80);
+    }, true);
+  });
+</script>
